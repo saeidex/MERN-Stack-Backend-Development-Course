@@ -1,0 +1,596 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>MERN Backend Curriculum</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="lenso.css" />
+<link rel="stylesheet" href="web.css" />
+<style>
+  /* Layout: Lenso grouped-list page. A rounded brand card up top, a 10-step path, then the class ledger built from ui-sdk web components. */
+  :root {
+    /* Page tokens, all drawn from the Lenso theme (lenso.css), so light and dark follow it. */
+    --bg: var(--lenso-background-grouped-primary);
+    --surface: var(--lenso-background-grouped-secondary);
+    --fg: var(--lenso-label-primary);
+    --muted: var(--lenso-label-secondary);
+    --line: var(--lenso-separator);
+    --tint: var(--lenso-tint);
+    --accent: var(--lenso-tint-text);
+    --accent-soft: color-mix(in srgb, var(--lenso-tint) 12%, var(--surface));
+    --on-accent: var(--lenso-label-on-tint);
+    --r-card: 20px;
+    --r-tile: 16px;
+    --r-ctl: 12px;
+
+    --font-body: var(--lenso-font-body);
+    --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+
+    /* Brand card: Avenquor navy to blue, white text in both themes. */
+    --hero-a: #17236b;
+    --hero-b: #2457d6;
+    --hero-fg: #ffffff;
+    --hero-muted: rgb(255 255 255 / 0.72);
+    --hero-line: rgb(255 255 255 / 0.22);
+    --hero-code: rgb(8 13 56 / 0.5);
+    --hero-str: #b6d4ff;
+    --hero-num: #ffd58a;
+
+    /* ui-sdk web components read these. */
+    --ui-background: var(--surface);
+    --ui-foreground: var(--fg);
+    --ui-muted: var(--lenso-fill-quaternary);
+    --ui-muted-foreground: var(--muted);
+    --ui-border: var(--line);
+    --ui-input: var(--lenso-label-tertiary);
+    --ui-primary: var(--tint);
+    --ui-primary-foreground: var(--on-accent);
+    --ui-destructive: var(--lenso-system-red);
+    --ui-ring: color-mix(in srgb, var(--tint) 30%, transparent);
+    --ui-ring-border: var(--tint);
+    --ui-radius: var(--r-ctl);
+    --ui-font-size: 0.9375rem;
+    --ui-font-sans: var(--font-body);
+    --ui-font-mono: var(--font-mono);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) { --hero-a: #111a52; --hero-b: #1f3fa3; }
+  }
+  :root[data-theme="dark"] { --hero-a: #111a52; --hero-b: #1f3fa3; }
+
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--fg);
+    font-family: var(--font-body);
+    font-size: 15px;
+    line-height: 1.55;
+  }
+  h1, h2, h3, p, ul, ol { margin: 0; }
+  ul, ol { padding: 0; list-style: none; }
+
+  .wrap {
+    max-width: 1080px;
+    margin-inline: auto;
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+  }
+
+  /* Brand card */
+  .hero { padding-top: 1rem; }
+  .hero-card {
+    background: linear-gradient(145deg, var(--hero-a) 0%, var(--hero-b) 100%);
+    color: var(--hero-fg);
+    border-radius: 28px;
+    padding: clamp(1.1rem, 4vw, 2.25rem);
+  }
+  .brand {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.25rem 1.5rem;
+    padding-bottom: 1rem;
+    border-bottom: 1px solid var(--hero-line);
+    margin-bottom: 2.25rem;
+  }
+  .brand b { font-weight: 700; font-size: 1rem; letter-spacing: 0.14em; }
+  .brand span {
+    color: var(--hero-muted);
+    font-size: 0.75rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+  .hero-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+    gap: 2rem;
+    align-items: center;
+  }
+  .eyebrow {
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--hero-str);
+    margin-bottom: 0.9rem;
+  }
+  h1 {
+    font-weight: 700;
+    font-size: clamp(2.1rem, 6.2vw, 3.7rem);
+    line-height: 1.04;
+    letter-spacing: -0.025em;
+    text-wrap: balance;
+  }
+  .sub { margin-top: 0.8rem; color: var(--hero-muted); font-size: 1.1rem; }
+  .stats { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-top: 1.75rem; }
+  .stat {
+    min-width: 6.25rem;
+    padding: 0.65rem 0.95rem;
+    border: 1px solid var(--hero-line);
+    border-radius: var(--r-tile);
+    background: rgb(255 255 255 / 0.08);
+  }
+  .stat b {
+    display: block;
+    font-size: 1.55rem;
+    line-height: 1.1;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+  .stat span { font-size: 0.75rem; color: var(--hero-muted); }
+  .stack { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 1.1rem; }
+  .stack li {
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    padding: 0.2rem 0.6rem;
+    border-radius: 999px;
+    background: rgb(255 255 255 / 0.14);
+  }
+
+  /* Course as an API response */
+  .resp {
+    background: var(--hero-code);
+    border: 1px solid var(--hero-line);
+    border-radius: var(--r-card);
+    min-width: 0;
+    overflow: hidden;
+  }
+  .resp-head {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0.25rem 1rem;
+    padding: 0.7rem 1rem;
+    border-bottom: 1px solid var(--hero-line);
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    color: var(--hero-muted);
+  }
+  .resp-head em { font-style: normal; color: var(--hero-num); }
+  .resp pre {
+    margin: 0;
+    padding: 1rem;
+    overflow-x: auto;
+    font-family: var(--font-mono);
+    font-size: 0.8rem;
+    line-height: 1.7;
+    color: var(--hero-fg);
+  }
+  .resp .k { color: var(--hero-muted); }
+  .resp .s { color: var(--hero-str); }
+  .resp .n { color: var(--hero-num); }
+
+  /* Sections */
+  .sec { padding-block: 2.5rem 0; }
+  .sec h2 { font-size: 1.6rem; font-weight: 700; letter-spacing: -0.015em; text-wrap: balance; }
+  .sec .lead { margin-top: 0.3rem; color: var(--muted); max-width: 62ch; }
+
+  /* Path */
+  .path {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 0.6rem;
+    margin-top: 1.1rem;
+  }
+  .path li {
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+    padding: 0.85rem 0.95rem;
+    background: var(--surface);
+    border-radius: var(--r-tile);
+    min-width: 0;
+  }
+  .pn { font-family: var(--font-mono); font-size: 0.75rem; font-weight: 500; color: var(--accent); }
+  .pt { font-weight: 600; font-size: 0.95rem; line-height: 1.25; overflow-wrap: anywhere; }
+
+  /* Tabs and ledger */
+  ui-tabs { display: block; margin-top: 1.25rem; }
+  ui-tabs-list { max-width: 100%; overflow-x: auto; }
+  ui-tabs-panel { display: block; padding-top: 1.1rem; }
+
+  .tools {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.6rem 0.75rem;
+    margin-bottom: 0.9rem;
+  }
+  .tools ui-input { flex: 1 1 15rem; max-width: 24rem; min-width: 0; }
+  .tools .count {
+    margin-inline-start: auto;
+    color: var(--muted);
+    font-size: 0.85rem;
+    font-variant-numeric: tabular-nums;
+  }
+  .btns { display: flex; gap: 0.5rem; }
+
+  ui-accordion {
+    display: block;
+    width: 100%;
+    max-width: none;
+    background: var(--surface);
+    border-radius: var(--r-card);
+    overflow: hidden;
+  }
+  ui-accordion-item { display: block; }
+  ui-accordion-item + ui-accordion-item { border-top: 1px solid var(--line); }
+  ui-accordion-header h3 { font: inherit; }
+  ui-accordion-trigger button { padding: 0.95rem 1.1rem; gap: 0.75rem; }
+  ui-accordion-trigger button:hover { background: var(--lenso-fill-quaternary); }
+  .t { display: flex; align-items: baseline; gap: 0.9rem; flex: 1; min-width: 0; }
+  .num { font-family: var(--font-mono); font-size: 0.8rem; font-weight: 500; color: var(--accent); }
+  .name { font-weight: 600; font-size: 1.05rem; line-height: 1.3; overflow-wrap: anywhere; }
+  .d {
+    margin-inline-start: auto;
+    flex: none;
+    font-size: 0.8rem;
+    font-weight: 400;
+    color: var(--muted);
+    white-space: nowrap;
+  }
+  ui-accordion-panel { padding: 0.1rem 1.1rem 1.1rem 3.3rem; }
+  .topics { columns: 2 17rem; column-gap: 2rem; }
+  .topics li { position: relative; break-inside: avoid; padding: 0.2rem 0 0.2rem 1rem; }
+  .topics li::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 0.85em;
+    width: 0.4rem;
+    height: 0.4rem;
+    border-radius: 1px;
+    background: var(--tint);
+  }
+  .lec { display: inline-block; margin-top: 0.8rem; padding: 0.4rem 0.9rem; border-radius: 999px; background: var(--tint); color: var(--on-accent); font-weight: 600; font-size: 0.85rem; text-decoration: none; }
+  .empty {
+    padding: 1.5rem 1rem;
+    border: 1px dashed var(--lenso-label-tertiary);
+    border-radius: var(--r-card);
+    color: var(--muted);
+    text-align: center;
+  }
+
+  /* Overview table */
+  .tbl { overflow-x: auto; background: var(--surface); border-radius: var(--r-card); }
+  table { width: 100%; border-collapse: collapse; min-width: 22rem; }
+  th, td { padding: 0.8rem 1.1rem; text-align: left; border-bottom: 1px solid var(--line); }
+  th {
+    font-size: 0.7rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--muted);
+    font-weight: 600;
+    background: var(--lenso-fill-quaternary);
+  }
+  tbody tr:last-child td { border-bottom: 0; }
+  .c-n { font-family: var(--font-mono); color: var(--accent); width: 4rem; }
+  .c-d { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; color: var(--muted); }
+  tfoot td { font-weight: 600; background: var(--accent-soft); border-bottom: 0; }
+
+  /* Footer */
+  footer { margin-top: 3rem; padding-block: 1.5rem 2.5rem; }
+  .foot {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+    gap: 1.25rem 2rem;
+    font-size: 0.85rem;
+    color: var(--muted);
+  }
+  .foot b {
+    display: block;
+    margin-bottom: 0.2rem;
+    font-size: 0.75rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--fg);
+  }
+  .foot a { color: var(--accent); }
+  .mono { font-family: var(--font-mono); }
+
+  /* Poster B: echo */
+  .pb-card { background: var(--tint); color: var(--on-accent); border-radius: 28px; padding: clamp(1.25rem, 4vw, 2.5rem); overflow: hidden; }
+  .pb-top { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0.25rem 1.5rem; }
+  .pb-top b { font-weight: 700; font-size: 1rem; letter-spacing: 0.14em; }
+  .pb-top span { font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase; opacity: 0.8; }
+  .pb-words { display: grid; margin: 1.25rem 0 0.5rem; font-size: clamp(4rem, 19vw, 12rem); font-weight: 800; letter-spacing: -0.06em; line-height: 0.8; user-select: none; }
+  .pb-words span { display: block; }
+  .pb-words .w1 { color: var(--on-accent); }
+  .pb-words .w2 { color: transparent; -webkit-text-stroke: 2px rgb(255 255 255 / 0.8); }
+  .pb-words .w3 { color: transparent; -webkit-text-stroke: 2px rgb(255 255 255 / 0.4); }
+  .pb-row { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 1.5rem 2.5rem; padding-top: 1.25rem; border-top: 1px solid rgb(255 255 255 / 0.35); margin-top: 1rem; }
+  .pb-row > div { min-width: 0; }
+  .hero-pb h1 { color: var(--on-accent); font-size: clamp(1.6rem, 4vw, 2.6rem); max-width: 20ch; }
+  .pb-sub { margin-top: 0.4rem; opacity: 0.85; }
+  .pb-stats { display: flex; gap: 1.75rem; margin: 0; }
+  .pb-stats dt { font-size: 0.72rem; letter-spacing: 0.1em; text-transform: uppercase; opacity: 0.8; }
+  .pb-stats dd { margin: 0.1rem 0 0; font-size: 1.7rem; font-weight: 700; line-height: 1.1; font-variant-numeric: tabular-nums; }
+
+  @media (max-width: 900px) {
+    .hero-grid { grid-template-columns: minmax(0, 1fr); gap: 1.75rem; }
+    .path { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @media (max-width: 560px) {
+    .hero-card { border-radius: 24px; }
+        .d { display: none; }
+    ui-accordion-panel { padding-left: 1.1rem; }
+    .tools .count { margin-inline-start: 0; width: 100%; }
+  }
+</style>
+
+<header class="hero hero-pb">
+  <div class="wrap">
+    <div class="pb-card">
+      <div class="pb-top"><b>AVENQUOR TECHNOLOGIES</b><span>AERP · Internship Program 2026</span></div>
+      <div class="pb-words" aria-hidden="true"><span class="w1">MERN</span><span class="w2">MERN</span><span class="w3">MERN</span></div>
+      <div class="pb-row">
+        <div>
+          <h1>MERN Stack Backend Development</h1>
+          <p class="pb-sub">Course Curriculum</p>
+        </div>
+        <dl class="pb-stats">
+          <div><dt>Classes</dt><dd>10</dd></div>
+          <div><dt>Per class</dt><dd>2 hrs</dd></div>
+          <div><dt>Total</dt><dd>20 hrs</dd></div>
+        </dl>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main>
+  <section class="sec">
+    <div class="wrap">
+      <h2>The 10-class path</h2>
+      <p class="lead">From JavaScript basics to a deployed Node.js and Express.js API on MongoDB Atlas, two hours per class.</p>
+      <ol class="path"><li><span class="pn">01</span><span class="pt">JavaScript Fundamentals</span></li><li><span class="pn">02</span><span class="pt">Node.js Fundamentals</span></li><li><span class="pn">03</span><span class="pt">Asynchronous JavaScript &amp; Express.js</span></li><li><span class="pn">04</span><span class="pt">Express.js &amp; REST API Development</span></li><li><span class="pn">05</span><span class="pt">MongoDB Fundamentals</span></li><li><span class="pn">06</span><span class="pt">Mongoose &amp; Database Integration</span></li><li><span class="pn">07</span><span class="pt">Authentication &amp; Authorization</span></li><li><span class="pn">08</span><span class="pt">Advanced Backend Development</span></li><li><span class="pn">09</span><span class="pt">API Testing, Security &amp; Git</span></li><li><span class="pn">10</span><span class="pt">Backend Deployment &amp; Production</span></li></ol>
+    </div>
+  </section>
+
+  <section class="sec">
+    <div class="wrap">
+      <h2>Class details</h2>
+      <p class="lead">Topics covered in each 2-hour session.</p>
+
+      <ui-tabs default-value="classes">
+        <ui-tabs-list aria-label="Curriculum views">
+          <ui-tabs-tab value="classes"><button type="button">Class by class</button></ui-tabs-tab>
+          <ui-tabs-tab value="overview"><button type="button">Overview table</button></ui-tabs-tab>
+        </ui-tabs-list>
+
+        <ui-tabs-panel value="classes">
+          <div class="tools">
+            <ui-input><input id="q" type="search" placeholder="Find a topic, e.g. JWT or Multer" aria-label="Find a topic" autocomplete="off"></ui-input>
+            <p class="count" id="count" aria-live="polite">Showing 10 of 10 classes</p>
+          </div>
+          <ui-accordion id="acc" default-value="c01">
+      <ui-accordion-item value="c01" data-text="01 javascript fundamentals introduction to javascript and its role in mern stack variables (var, let, const) data types and operators conditional statements and loops functions and arrow functions arrays and array methods objects and object manipulation es6 features: destructuring, spread and rest operators template literals and json introduction to asynchronous javascript">
+        <ui-accordion-header>
+          <h3>
+            <ui-accordion-trigger>
+              <button type="button" aria-expanded="true">
+                <span class="t"><span class="num">01</span><span class="name">JavaScript Fundamentals</span></span>
+                <span class="d">10 topics · 2 hrs</span>
+              </button>
+            </ui-accordion-trigger>
+          </h3>
+        </ui-accordion-header>
+        <ui-accordion-panel>
+          <ul class="topics"><li>Introduction to JavaScript and its role in MERN Stack</li><li>Variables (var, let, const)</li><li>Data types and operators</li><li>Conditional statements and loops</li><li>Functions and arrow functions</li><li>Arrays and array methods</li><li>Objects and object manipulation</li><li>ES6 features: destructuring, spread and rest operators</li><li>Template literals and JSON</li><li>Introduction to asynchronous JavaScript</li></ul>
+          <a class="lec" href="class-01.html">Open cheat sheet →</a>
+        </ui-accordion-panel>
+      </ui-accordion-item>
+      <ui-accordion-item value="c02" data-text="02 node.js fundamentals introduction to backend development client-server architecture introduction to node.js and its architecture node.js installation and configuration npm and package management package.json and package-lock.json commonjs and es modules importing and exporting modules core modules: http, fs, path and events environment variables">
+        <ui-accordion-header>
+          <h3>
+            <ui-accordion-trigger>
+              <button type="button" aria-expanded="false">
+                <span class="t"><span class="num">02</span><span class="name">Node.js Fundamentals</span></span>
+                <span class="d">10 topics · 2 hrs</span>
+              </button>
+            </ui-accordion-trigger>
+          </h3>
+        </ui-accordion-header>
+        <ui-accordion-panel hidden>
+          <ul class="topics"><li>Introduction to backend development</li><li>Client-server architecture</li><li>Introduction to Node.js and its architecture</li><li>Node.js installation and configuration</li><li>npm and package management</li><li>package.json and package-lock.json</li><li>CommonJS and ES Modules</li><li>Importing and exporting modules</li><li>Core modules: HTTP, FS, Path and Events</li><li>Environment variables</li></ul>
+          
+        </ui-accordion-panel>
+      </ui-accordion-item>
+      <ui-accordion-item value="c03" data-text="03 asynchronous javascript &amp; express.js synchronous vs asynchronous programming callbacks, promises and async/await event loop fundamentals introduction to express.js express installation and configuration creating an express server server ports and configuration routing fundamentals http methods (get, post, put, patch, delete)">
+        <ui-accordion-header>
+          <h3>
+            <ui-accordion-trigger>
+              <button type="button" aria-expanded="false">
+                <span class="t"><span class="num">03</span><span class="name">Asynchronous JavaScript &amp; Express.js</span></span>
+                <span class="d">9 topics · 2 hrs</span>
+              </button>
+            </ui-accordion-trigger>
+          </h3>
+        </ui-accordion-header>
+        <ui-accordion-panel hidden>
+          <ul class="topics"><li>Synchronous vs asynchronous programming</li><li>Callbacks, Promises and Async/Await</li><li>Event Loop fundamentals</li><li>Introduction to Express.js</li><li>Express installation and configuration</li><li>Creating an Express server</li><li>Server ports and configuration</li><li>Routing fundamentals</li><li>HTTP methods (GET, POST, PUT, PATCH, DELETE)</li></ul>
+          
+        </ui-accordion-panel>
+      </ui-accordion-item>
+      <ui-accordion-item value="c04" data-text="04 express.js &amp; rest api development request and response objects route parameters and query parameters request body handling express router middleware fundamentals built-in and custom middleware cors configuration rest api architecture restful endpoint design http status codes centralized error handling">
+        <ui-accordion-header>
+          <h3>
+            <ui-accordion-trigger>
+              <button type="button" aria-expanded="false">
+                <span class="t"><span class="num">04</span><span class="name">Express.js &amp; REST API Development</span></span>
+                <span class="d">11 topics · 2 hrs</span>
+              </button>
+            </ui-accordion-trigger>
+          </h3>
+        </ui-accordion-header>
+        <ui-accordion-panel hidden>
+          <ul class="topics"><li>Request and response objects</li><li>Route parameters and query parameters</li><li>Request body handling</li><li>Express Router</li><li>Middleware fundamentals</li><li>Built-in and custom middleware</li><li>CORS configuration</li><li>REST API architecture</li><li>RESTful endpoint design</li><li>HTTP status codes</li><li>Centralized error handling</li></ul>
+          
+        </ui-accordion-panel>
+      </ui-accordion-item>
+      <ui-accordion-item value="c05" data-text="05 mongodb fundamentals introduction to databases sql vs nosql databases introduction to mongodb mongodb architecture database, collections and documents bson and json mongodb atlas mongodb compass database and collection management mongodb crud operations filtering, sorting and query operators">
+        <ui-accordion-header>
+          <h3>
+            <ui-accordion-trigger>
+              <button type="button" aria-expanded="false">
+                <span class="t"><span class="num">05</span><span class="name">MongoDB Fundamentals</span></span>
+                <span class="d">11 topics · 2 hrs</span>
+              </button>
+            </ui-accordion-trigger>
+          </h3>
+        </ui-accordion-header>
+        <ui-accordion-panel hidden>
+          <ul class="topics"><li>Introduction to databases</li><li>SQL vs NoSQL databases</li><li>Introduction to MongoDB</li><li>MongoDB architecture</li><li>Database, collections and documents</li><li>BSON and JSON</li><li>MongoDB Atlas</li><li>MongoDB Compass</li><li>Database and collection management</li><li>MongoDB CRUD operations</li><li>Filtering, sorting and query operators</li></ul>
+          
+        </ui-accordion-panel>
+      </ui-accordion-item>
+      <ui-accordion-item value="c06" data-text="06 mongoose &amp; database integration introduction to mongoose odm connecting mongodb with express.js creating mongoose schemas and models schema data types and validation required fields and default values crud operations using mongoose relationships and references populate method advanced database queries database indexing fundamentals">
+        <ui-accordion-header>
+          <h3>
+            <ui-accordion-trigger>
+              <button type="button" aria-expanded="false">
+                <span class="t"><span class="num">06</span><span class="name">Mongoose &amp; Database Integration</span></span>
+                <span class="d">10 topics · 2 hrs</span>
+              </button>
+            </ui-accordion-trigger>
+          </h3>
+        </ui-accordion-header>
+        <ui-accordion-panel hidden>
+          <ul class="topics"><li>Introduction to Mongoose ODM</li><li>Connecting MongoDB with Express.js</li><li>Creating Mongoose schemas and models</li><li>Schema data types and validation</li><li>Required fields and default values</li><li>CRUD operations using Mongoose</li><li>Relationships and references</li><li>Populate method</li><li>Advanced database queries</li><li>Database indexing fundamentals</li></ul>
+          
+        </ui-accordion-panel>
+      </ui-accordion-item>
+      <ui-accordion-item value="c07" data-text="07 authentication &amp; authorization introduction to authentication and authorization user registration and login workflow user model design password hashing using bcrypt password comparison and validation introduction to json web tokens (jwt) jwt generation and verification authentication middleware protected api routes role-based access control (rbac) admin and user permissions">
+        <ui-accordion-header>
+          <h3>
+            <ui-accordion-trigger>
+              <button type="button" aria-expanded="false">
+                <span class="t"><span class="num">07</span><span class="name">Authentication &amp; Authorization</span></span>
+                <span class="d">11 topics · 2 hrs</span>
+              </button>
+            </ui-accordion-trigger>
+          </h3>
+        </ui-accordion-header>
+        <ui-accordion-panel hidden>
+          <ul class="topics"><li>Introduction to authentication and authorization</li><li>User registration and login workflow</li><li>User model design</li><li>Password hashing using bcrypt</li><li>Password comparison and validation</li><li>Introduction to JSON Web Tokens (JWT)</li><li>JWT generation and verification</li><li>Authentication middleware</li><li>Protected API routes</li><li>Role-Based Access Control (RBAC)</li><li>Admin and User permissions</li></ul>
+          
+        </ui-accordion-panel>
+      </ui-accordion-item>
+      <ui-accordion-item value="c08" data-text="08 advanced backend development mvc architecture controllers and route separation advanced rest api development search and filtering sorting and pagination request validation and sanitization file uploads using multer handling images and documents static file serving api response optimization">
+        <ui-accordion-header>
+          <h3>
+            <ui-accordion-trigger>
+              <button type="button" aria-expanded="false">
+                <span class="t"><span class="num">08</span><span class="name">Advanced Backend Development</span></span>
+                <span class="d">10 topics · 2 hrs</span>
+              </button>
+            </ui-accordion-trigger>
+          </h3>
+        </ui-accordion-header>
+        <ui-accordion-panel hidden>
+          <ul class="topics"><li>MVC architecture</li><li>Controllers and route separation</li><li>Advanced REST API development</li><li>Search and filtering</li><li>Sorting and pagination</li><li>Request validation and sanitization</li><li>File uploads using Multer</li><li>Handling images and documents</li><li>Static file serving</li><li>API response optimization</li></ul>
+          
+        </ui-accordion-panel>
+      </ui-accordion-item>
+      <ui-accordion-item value="c09" data-text="09 api testing, security &amp; git introduction to postman api testing methods testing request headers and authorization debugging and error handling api documentation fundamentals environment variables and .env cors and backend security common backend vulnerabilities git fundamentals github repository management .gitignore and source code management">
+        <ui-accordion-header>
+          <h3>
+            <ui-accordion-trigger>
+              <button type="button" aria-expanded="false">
+                <span class="t"><span class="num">09</span><span class="name">API Testing, Security &amp; Git</span></span>
+                <span class="d">11 topics · 2 hrs</span>
+              </button>
+            </ui-accordion-trigger>
+          </h3>
+        </ui-accordion-header>
+        <ui-accordion-panel hidden>
+          <ul class="topics"><li>Introduction to Postman</li><li>API testing methods</li><li>Testing request headers and authorization</li><li>Debugging and error handling</li><li>API documentation fundamentals</li><li>Environment variables and .env</li><li>CORS and backend security</li><li>Common backend vulnerabilities</li><li>Git fundamentals</li><li>GitHub repository management</li><li>.gitignore and source code management</li></ul>
+          
+        </ui-accordion-panel>
+      </ui-accordion-item>
+      <ui-accordion-item value="c10" data-text="10 backend deployment &amp; production development vs production environments production configuration mongodb atlas production connection backend hosting and deployment environment variable configuration on hosting platforms deploying node.js and express.js applications database connection in production production error handling and logging api performance and security considerations introduction to full-stack frontend-backend integration">
+        <ui-accordion-header>
+          <h3>
+            <ui-accordion-trigger>
+              <button type="button" aria-expanded="false">
+                <span class="t"><span class="num">10</span><span class="name">Backend Deployment &amp; Production</span></span>
+                <span class="d">10 topics · 2 hrs</span>
+              </button>
+            </ui-accordion-trigger>
+          </h3>
+        </ui-accordion-header>
+        <ui-accordion-panel hidden>
+          <ul class="topics"><li>Development vs production environments</li><li>Production configuration</li><li>MongoDB Atlas production connection</li><li>Backend hosting and deployment</li><li>Environment variable configuration on hosting platforms</li><li>Deploying Node.js and Express.js applications</li><li>Database connection in production</li><li>Production error handling and logging</li><li>API performance and security considerations</li><li>Introduction to full-stack frontend-backend integration</li></ul>
+          
+        </ui-accordion-panel>
+      </ui-accordion-item>
+          </ui-accordion>
+          <p class="empty" id="empty" hidden>No class covers that topic. Try a shorter word.</p>
+        </ui-tabs-panel>
+
+        <ui-tabs-panel value="overview" hidden>
+          <div class="tbl">
+            <table>
+              <thead><tr><th class="c-n">Class</th><th>Module</th><th class="c-d">Duration</th></tr></thead>
+              <tbody><tr><td class="c-n">01</td><td>JavaScript Fundamentals</td><td class="c-d">2 hours</td></tr><tr><td class="c-n">02</td><td>Node.js Fundamentals</td><td class="c-d">2 hours</td></tr><tr><td class="c-n">03</td><td>Asynchronous JavaScript &amp; Express.js</td><td class="c-d">2 hours</td></tr><tr><td class="c-n">04</td><td>Express.js &amp; REST API Development</td><td class="c-d">2 hours</td></tr><tr><td class="c-n">05</td><td>MongoDB Fundamentals</td><td class="c-d">2 hours</td></tr><tr><td class="c-n">06</td><td>Mongoose &amp; Database Integration</td><td class="c-d">2 hours</td></tr><tr><td class="c-n">07</td><td>Authentication &amp; Authorization</td><td class="c-d">2 hours</td></tr><tr><td class="c-n">08</td><td>Advanced Backend Development</td><td class="c-d">2 hours</td></tr><tr><td class="c-n">09</td><td>API Testing, Security &amp; Git</td><td class="c-d">2 hours</td></tr><tr><td class="c-n">10</td><td>Backend Deployment &amp; Production</td><td class="c-d">2 hours</td></tr></tbody>
+              <tfoot><tr><td colspan="3">Total: 10 classes × 2 hours = 20 hours</td></tr></tfoot>
+            </table>
+          </div>
+        </ui-tabs-panel>
+      </ui-tabs>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap foot">
+    <div><b>Avenquor Technologies</b>Engineering tomorrow. Delivering today.</div>
+    <div><b>Address</b>256 West Monipur, Mirpur, Dhaka – 1216</div>
+    <div><b>Contact</b><span class="mono">01974081966, 01977100871</span><br><a href="https://www.avenquor.vercel.app" target="_blank" rel="noopener">www.avenquor.vercel.app</a></div>
+  </div>
+</footer>
+
+<script type="module" src="https://cdn.jsdelivr.net/npm/@ui-sdk/web@0.1.0-beta.17/browser/web.js"></script>
+<script>
+  (function () {
+    var q = document.getElementById("q");
+    var acc = document.getElementById("acc");
+    var count = document.getElementById("count");
+    var empty = document.getElementById("empty");
+    var items = Array.prototype.slice.call(acc.querySelectorAll("ui-accordion-item"));
+
+    function apply() {
+      var v = q.value.trim().toLowerCase();
+      var n = 0;
+      items.forEach(function (it) {
+        var hit = !v || it.getAttribute("data-text").indexOf(v) !== -1;
+        it.hidden = !hit;
+        if (hit) n++;
+      });
+      count.textContent = "Showing " + n + " of " + items.length + " classes";
+      empty.hidden = n > 0;
+      acc.hidden = n === 0;
+    }
+    q.addEventListener("input", apply);
+  })();
+</script>
+
+</body></html>
