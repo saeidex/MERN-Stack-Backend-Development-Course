@@ -1,0 +1,1456 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="claude:viewport-fit-sides" content="cover">
+<title>Expense Tracker UI</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="lenso.css">
+<link rel="stylesheet" href="web.css">
+<style>
+
+  /* Layout: Lenso grouped-list page. A rounded brand card up top, a 10-step path, then the class ledger built from ui-sdk web components. */
+  :root {
+    /* Page tokens, all drawn from the Lenso theme (lenso.css), so light and dark follow it. */
+    --bg: var(--lenso-background-grouped-primary);
+    --surface: var(--lenso-background-grouped-secondary);
+    --fg: var(--lenso-label-primary);
+    --muted: var(--lenso-label-secondary);
+    --line: var(--lenso-separator);
+    --tint: var(--lenso-tint);
+    --accent: var(--lenso-tint-text);
+    --accent-soft: color-mix(in srgb, var(--lenso-tint) 12%, var(--surface));
+    --on-accent: var(--lenso-label-on-tint);
+    --r-card: 20px;
+    --r-tile: 16px;
+    --r-ctl: 12px;
+
+    --font-body: var(--lenso-font-body);
+    --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+
+    /* Brand card: Avenquor navy to blue, white text in both themes. */
+    --hero-a: #17236b;
+    --hero-b: #2457d6;
+    --hero-fg: #ffffff;
+    --hero-muted: rgb(255 255 255 / 0.72);
+    --hero-line: rgb(255 255 255 / 0.22);
+    --hero-code: rgb(8 13 56 / 0.5);
+    --hero-str: #b6d4ff;
+    --hero-num: #ffd58a;
+
+    /* ui-sdk web components read these. */
+    --ui-background: var(--surface);
+    --ui-foreground: var(--fg);
+    --ui-muted: var(--lenso-fill-quaternary);
+    --ui-muted-foreground: var(--muted);
+    --ui-border: var(--line);
+    --ui-input: var(--lenso-label-tertiary);
+    --ui-primary: var(--tint);
+    --ui-primary-foreground: var(--on-accent);
+    --ui-destructive: var(--lenso-system-red);
+    --ui-ring: color-mix(in srgb, var(--tint) 30%, transparent);
+    --ui-ring-border: var(--tint);
+    --ui-radius: var(--r-ctl);
+    --ui-font-size: 0.9375rem;
+    --ui-font-sans: var(--font-body);
+    --ui-font-mono: var(--font-mono);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) { --hero-a: #111a52; --hero-b: #1f3fa3; }
+  }
+  :root[data-theme="dark"] { --hero-a: #111a52; --hero-b: #1f3fa3; }
+
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--fg);
+    font-family: var(--font-body);
+    font-size: 15px;
+    line-height: 1.55;
+  }
+  h1, h2, h3, p, ul, ol { margin: 0; }
+  ul, ol { padding: 0; list-style: none; }
+
+  .wrap {
+    max-width: 1080px;
+    margin-inline: auto;
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+  }
+
+  /* Brand card */
+  .hero { padding-top: 1rem; }
+  .hero-card {
+    background: linear-gradient(145deg, var(--hero-a) 0%, var(--hero-b) 100%);
+    color: var(--hero-fg);
+    border-radius: 28px;
+    padding: clamp(1.1rem, 4vw, 2.25rem);
+  }
+  .brand {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.25rem 1.5rem;
+    padding-bottom: 1rem;
+    border-bottom: 1px solid var(--hero-line);
+    margin-bottom: 2.25rem;
+  }
+  .brand b { font-weight: 700; font-size: 1rem; letter-spacing: 0.14em; }
+  .brand span {
+    color: var(--hero-muted);
+    font-size: 0.75rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+  .hero-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+    gap: 2rem;
+    align-items: center;
+  }
+  .eyebrow {
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--hero-str);
+    margin-bottom: 0.9rem;
+  }
+  h1 {
+    font-weight: 700;
+    font-size: clamp(2.1rem, 6.2vw, 3.7rem);
+    line-height: 1.04;
+    letter-spacing: -0.025em;
+    text-wrap: balance;
+  }
+  .sub { margin-top: 0.8rem; color: var(--hero-muted); font-size: 1.1rem; }
+  .stats { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-top: 1.75rem; }
+  .stat {
+    min-width: 6.25rem;
+    padding: 0.65rem 0.95rem;
+    border: 1px solid var(--hero-line);
+    border-radius: var(--r-tile);
+    background: rgb(255 255 255 / 0.08);
+  }
+  .stat b {
+    display: block;
+    font-size: 1.55rem;
+    line-height: 1.1;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+  .stat span { font-size: 0.75rem; color: var(--hero-muted); }
+  .stack { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 1.1rem; }
+  .stack li {
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    padding: 0.2rem 0.6rem;
+    border-radius: 999px;
+    background: rgb(255 255 255 / 0.14);
+  }
+
+  /* Course as an API response */
+  .resp {
+    background: var(--hero-code);
+    border: 1px solid var(--hero-line);
+    border-radius: var(--r-card);
+    min-width: 0;
+    overflow: hidden;
+  }
+  .resp-head {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0.25rem 1rem;
+    padding: 0.7rem 1rem;
+    border-bottom: 1px solid var(--hero-line);
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    color: var(--hero-muted);
+  }
+  .resp-head em { font-style: normal; color: var(--hero-num); }
+  .resp pre {
+    margin: 0;
+    padding: 1rem;
+    overflow-x: auto;
+    font-family: var(--font-mono);
+    font-size: 0.8rem;
+    line-height: 1.7;
+    color: var(--hero-fg);
+  }
+  .resp .k { color: var(--hero-muted); }
+  .resp .s { color: var(--hero-str); }
+  .resp .n { color: var(--hero-num); }
+
+  /* Sections */
+  .sec { padding-block: 2.5rem 0; }
+  .sec h2 { font-size: 1.6rem; font-weight: 700; letter-spacing: -0.015em; text-wrap: balance; }
+  .sec .lead { margin-top: 0.3rem; color: var(--muted); max-width: 62ch; }
+
+  /* Path */
+  .path {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 0.6rem;
+    margin-top: 1.1rem;
+  }
+  .path li {
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+    padding: 0.85rem 0.95rem;
+    background: var(--surface);
+    border-radius: var(--r-tile);
+    min-width: 0;
+  }
+  .pn { font-family: var(--font-mono); font-size: 0.75rem; font-weight: 500; color: var(--accent); }
+  .pt { font-weight: 600; font-size: 0.95rem; line-height: 1.25; overflow-wrap: anywhere; }
+
+  /* Tabs and ledger */
+  ui-tabs { display: block; margin-top: 1.25rem; }
+  ui-tabs-list { max-width: 100%; overflow-x: auto; }
+  ui-tabs-panel { display: block; padding-top: 1.1rem; }
+
+  .tools {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.6rem 0.75rem;
+    margin-bottom: 0.9rem;
+  }
+  .tools ui-input { flex: 1 1 15rem; max-width: 24rem; min-width: 0; }
+  .tools .count {
+    margin-inline-start: auto;
+    color: var(--muted);
+    font-size: 0.85rem;
+    font-variant-numeric: tabular-nums;
+  }
+  .btns { display: flex; gap: 0.5rem; }
+
+  ui-accordion {
+    display: block;
+    width: 100%;
+    max-width: none;
+    background: var(--surface);
+    border-radius: var(--r-card);
+    overflow: hidden;
+  }
+  ui-accordion-item { display: block; }
+  ui-accordion-item + ui-accordion-item { border-top: 1px solid var(--line); }
+  ui-accordion-header h3 { font: inherit; }
+  ui-accordion-trigger button { padding: 0.95rem 1.1rem; gap: 0.75rem; }
+  ui-accordion-trigger button:hover { background: var(--lenso-fill-quaternary); }
+  .t { display: flex; align-items: baseline; gap: 0.9rem; flex: 1; min-width: 0; }
+  .num { font-family: var(--font-mono); font-size: 0.8rem; font-weight: 500; color: var(--accent); }
+  .name { font-weight: 600; font-size: 1.05rem; line-height: 1.3; overflow-wrap: anywhere; }
+  .d {
+    margin-inline-start: auto;
+    flex: none;
+    font-size: 0.8rem;
+    font-weight: 400;
+    color: var(--muted);
+    white-space: nowrap;
+  }
+  ui-accordion-panel { padding: 0.1rem 1.1rem 1.1rem 3.3rem; }
+  .topics { columns: 2 17rem; column-gap: 2rem; }
+  .topics li { position: relative; break-inside: avoid; padding: 0.2rem 0 0.2rem 1rem; }
+  .topics li::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 0.85em;
+    width: 0.4rem;
+    height: 0.4rem;
+    border-radius: 1px;
+    background: var(--tint);
+  }
+  .lec { display: inline-block; margin-top: 0.8rem; padding: 0.4rem 0.9rem; border-radius: 999px; background: var(--tint); color: var(--on-accent); font-weight: 600; font-size: 0.85rem; text-decoration: none; }
+  .empty {
+    padding: 1.5rem 1rem;
+    border: 1px dashed var(--lenso-label-tertiary);
+    border-radius: var(--r-card);
+    color: var(--muted);
+    text-align: center;
+  }
+
+  /* Overview table */
+  .tbl { overflow-x: auto; background: var(--surface); border-radius: var(--r-card); }
+  table { width: 100%; border-collapse: collapse; min-width: 22rem; }
+  th, td { padding: 0.8rem 1.1rem; text-align: left; border-bottom: 1px solid var(--line); }
+  th {
+    font-size: 0.7rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--muted);
+    font-weight: 600;
+    background: var(--lenso-fill-quaternary);
+  }
+  tbody tr:last-child td { border-bottom: 0; }
+  .c-n { font-family: var(--font-mono); color: var(--accent); width: 4rem; }
+  .c-d { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; color: var(--muted); }
+  tfoot td { font-weight: 600; background: var(--accent-soft); border-bottom: 0; }
+
+  /* Footer */
+  footer { margin-top: 3rem; padding-block: 1.5rem 2.5rem; }
+  .foot {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+    gap: 1.25rem 2rem;
+    font-size: 0.85rem;
+    color: var(--muted);
+  }
+  .foot b {
+    display: block;
+    margin-bottom: 0.2rem;
+    font-size: 0.75rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--fg);
+  }
+  .foot a { color: var(--accent); }
+  .mono { font-family: var(--font-mono); }
+
+  /* Poster B: echo */
+  .pb-card { background: var(--tint); color: var(--on-accent); border-radius: 28px; padding: clamp(1.25rem, 4vw, 2.5rem); overflow: hidden; }
+  .pb-top { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0.25rem 1.5rem; }
+  .pb-top b { font-weight: 700; font-size: 1rem; letter-spacing: 0.14em; }
+  .pb-top span { font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase; opacity: 0.8; }
+  .pb-words { display: grid; margin: 1.25rem 0 0.5rem; font-size: clamp(4rem, 19vw, 12rem); font-weight: 800; letter-spacing: -0.06em; line-height: 0.8; user-select: none; }
+  .pb-words span { display: block; }
+  .pb-words .w1 { color: var(--on-accent); }
+  .pb-words .w2 { color: transparent; -webkit-text-stroke: 2px rgb(255 255 255 / 0.8); }
+  .pb-words .w3 { color: transparent; -webkit-text-stroke: 2px rgb(255 255 255 / 0.4); }
+  .pb-row { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 1.5rem 2.5rem; padding-top: 1.25rem; border-top: 1px solid rgb(255 255 255 / 0.35); margin-top: 1rem; }
+  .pb-row > div { min-width: 0; }
+  .hero-pb h1 { color: var(--on-accent); font-size: clamp(1.6rem, 4vw, 2.6rem); max-width: 20ch; }
+  .pb-sub { margin-top: 0.4rem; opacity: 0.85; }
+  .pb-stats { display: flex; gap: 1.75rem; margin: 0; }
+  .pb-stats dt { font-size: 0.72rem; letter-spacing: 0.1em; text-transform: uppercase; opacity: 0.8; }
+  .pb-stats dd { margin: 0.1rem 0 0; font-size: 1.7rem; font-weight: 700; line-height: 1.1; font-variant-numeric: tabular-nums; }
+
+  @media (max-width: 900px) {
+    .hero-grid { grid-template-columns: minmax(0, 1fr); gap: 1.75rem; }
+    .path { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @media (max-width: 560px) {
+    .hero-card { border-radius: 24px; }
+        .d { display: none; }
+    ui-accordion-panel { padding-left: 1.1rem; }
+    .tools .count { margin-inline-start: 0; width: 100%; }
+  }
+
+
+  :root { color-scheme: light; padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); }
+  [hidden] { display: none !important; }
+  img { max-width: 100%; }
+  :root {
+    --code-bg: #101842;
+    --code-fg: #e9edff;
+    --code-muted: #8f9ad0;
+    --code-kw: #c9a9ff;
+    --code-str: #8fe3b0;
+    --code-num: #ffcf8a;
+    --code-line: rgb(255 255 255 / 0.12);
+  }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --code-bg: #090e2e; } }
+  :root[data-theme="dark"] { --code-bg: #090e2e; }
+
+  .read { max-width: 780px; margin-inline: auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+  .hero-card { padding: clamp(1.1rem, 4vw, 2rem); }
+  .crumb { display: inline-block; margin-bottom: 1.5rem; color: var(--hero-fg); font-size: 0.9rem; text-decoration: none; opacity: 0.85; }
+  .crumb:hover { opacity: 1; text-decoration: underline; }
+  h1 { font-size: clamp(2rem, 6vw, 3.2rem); }
+  .meta { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 1.25rem; }
+  .meta li { font-family: var(--font-mono); font-size: 0.75rem; padding: 0.2rem 0.65rem; border-radius: 999px; background: rgb(255 255 255 / 0.14); }
+
+  .block { margin-top: 2rem; }
+  .block > h2, .part > h2 { font-size: 1.55rem; font-weight: 700; letter-spacing: -0.015em; text-wrap: balance; }
+  .block > p { margin-top: 0.3rem; color: var(--muted); }
+
+  /* Session plan timeline */
+  ui-timeline { display: block; margin-top: 1rem; background: var(--surface); border-radius: var(--r-card); padding: 1rem 1.1rem 0.4rem; }
+  ui-timeline-item { display: grid; grid-template-columns: 1.4rem minmax(0, 1fr); column-gap: 0.9rem; position: relative; padding-bottom: 0.85rem; }
+  ui-timeline-marker { grid-column: 1; grid-row: 1 / span 2; justify-self: center; align-self: start; margin-top: 0.4rem; width: 0.8rem; height: 0.8rem; border-radius: 50%; background: var(--tint); position: relative; z-index: 1; }
+  ui-timeline-item.pause ui-timeline-marker { background: var(--surface); box-shadow: inset 0 0 0 2px var(--lenso-label-tertiary); }
+  ui-timeline-connector { position: absolute; left: calc(0.7rem - 1px); top: 1.35rem; bottom: -0.1rem; width: 2px; background: var(--line); }
+  ui-timeline-item:last-child ui-timeline-connector { display: none; }
+  ui-timeline-title { grid-column: 2; grid-row: 1; display: block; font-weight: 600; line-height: 1.4; }
+  ui-timeline-time { grid-column: 2; grid-row: 2; display: block; font-family: var(--font-mono); font-size: 0.78rem; color: var(--muted); }
+
+  .toc { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: 0.5rem; margin-top: 1rem; }
+  .toc a { display: block; padding: 0.6rem 0.85rem; background: var(--surface); border-radius: var(--r-ctl); color: var(--fg); text-decoration: none; font-weight: 500; font-size: 0.92rem; }
+  .toc a:hover { background: var(--accent-soft); color: var(--accent); }
+  .toc a span { font-family: var(--font-mono); font-size: 0.72rem; color: var(--accent); margin-right: 0.5rem; }
+
+  /* Lecture body */
+  .part { margin-top: 3rem; scroll-margin-top: 1rem; }
+  .part > * + * { margin-top: 1rem; }
+  .part p, .part li { max-width: 68ch; }
+  .kicker { font-family: var(--font-mono); font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); }
+  .part h3 { font-size: 1.15rem; font-weight: 650; margin-top: 1.75rem; }
+  .part code, .note code, .next code { font-family: var(--font-mono); font-size: 0.86em; padding: 0.08em 0.38em; border-radius: 6px; background: var(--lenso-fill-tertiary); }
+  .plain { display: grid; gap: 0.45rem; padding-left: 1.2rem; list-style: square; }
+  .plain li::marker { color: var(--tint); }
+
+  .tbl { overflow-x: auto; background: var(--surface); border-radius: var(--r-tile); }
+  table { width: 100%; border-collapse: collapse; min-width: 20rem; font-size: 0.92rem; }
+  th, td { padding: 0.65rem 0.95rem; text-align: left; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { font-size: 0.7rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); font-weight: 600; background: var(--lenso-fill-quaternary); }
+  tbody tr:last-child td { border-bottom: 0; }
+
+  .note { background: var(--accent-soft); border-radius: var(--r-tile); padding: 0.85rem 1rem; }
+  .note b { font-family: var(--font-mono); font-size: 0.72rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); }
+  .note p { margin-top: 0.25rem; }
+
+  /* Code */
+  .code { margin-inline: 0; margin-bottom: 0; background: var(--code-bg); color: var(--code-fg); border-radius: var(--r-tile); overflow: hidden; }
+  .code figcaption { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; padding: 0.35rem 0.5rem 0.35rem 1rem; border-bottom: 1px solid var(--code-line); }
+  .fn { font-family: var(--font-mono); font-size: 0.75rem; color: var(--code-muted); }
+  .code figcaption button { font-size: 0.75rem; height: 1.8rem; padding-inline: 0.7rem; background: rgb(255 255 255 / 0.1); color: var(--code-fg); border: 0; border-radius: 8px; cursor: pointer; }
+  .code figcaption button:hover { background: rgb(255 255 255 / 0.18); }
+  .code pre { margin: 0; padding: 0.9rem 1rem; overflow-x: auto; font-family: var(--font-mono); font-size: 0.82rem; line-height: 1.65; tab-size: 2; }
+  .code code { font-family: inherit; background: none; padding: 0; font-size: inherit; color: inherit; }
+  .code .c { color: var(--code-muted); font-style: italic; }
+  .code .k { color: var(--code-kw); }
+  .code .s { color: var(--code-str); }
+  .code .n { color: var(--code-num); }
+  .out { border-top: 1px solid var(--code-line); background: rgb(0 0 0 / 0.22); }
+  .out .lbl { display: block; padding: 0.55rem 1rem 0; font-family: var(--font-mono); font-size: 0.68rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--code-muted); }
+  .out pre { padding-top: 0.3rem; color: #d7defa; }
+
+  /* Accordions (answers, solution) */
+  ui-accordion.plainacc { display: block; width: 100%; max-width: none; background: var(--surface); border-radius: var(--r-card); overflow: hidden; }
+  ui-accordion-item { display: block; }
+  ui-accordion-item + ui-accordion-item { border-top: 1px solid var(--line); }
+  ui-accordion-header h3 { font: inherit; margin: 0; }
+  ui-accordion-trigger button { padding: 0.9rem 1.1rem; gap: 0.75rem; }
+  ui-accordion-trigger button:hover { background: var(--lenso-fill-quaternary); }
+  .q { flex: 1; min-width: 0; font-weight: 600; line-height: 1.4; }
+  .qn { font-family: var(--font-mono); font-size: 0.78rem; color: var(--accent); margin-right: 0.7rem; }
+  ui-accordion-panel { padding: 0 1.1rem 1.1rem; }
+  ui-accordion-panel .code { margin-top: 0.25rem; }
+
+  .next { background: var(--surface); border-radius: var(--r-card); padding: 1.1rem 1.25rem; }
+  .next h3 { margin-top: 0; }
+  .next p { margin-top: 0.4rem; color: var(--muted); }
+
+  .pager { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.75rem; margin-top: 3rem; }
+  .pager a, .pager span { display: block; padding: 0.8rem 1.1rem; border-radius: var(--r-tile); background: var(--surface); color: var(--fg); text-decoration: none; font-weight: 600; }
+  .pager a:hover { background: var(--accent-soft); color: var(--accent); }
+  .pager small { display: block; color: var(--muted); font-weight: 400; font-size: 0.75rem; }
+  .pager .off { opacity: 0.55; }
+
+  footer { padding-block: 2rem 2.5rem; color: var(--muted); font-size: 0.85rem; }
+  @media (max-width: 560px) { .hero-card { border-radius: 24px; } }
+
+  .code .p { color: var(--code-muted); }
+  .part h4 { font-size: 1rem; font-weight: 650; margin-top: 1.25rem; }
+  .steps { counter-reset: st; display: grid; gap: 0.6rem; }
+  .steps li { counter-increment: st; position: relative; padding-left: 2.2rem; max-width: 68ch; }
+  .steps li::before { content: counter(st); position: absolute; left: 0; top: 0.1rem; width: 1.5rem; height: 1.5rem; border-radius: 6px; background: var(--accent-soft); color: var(--accent); font-family: var(--font-mono); font-size: 0.78rem; font-weight: 600; display: grid; place-items: center; }
+  .diagram { background: var(--surface); border-radius: var(--r-tile); padding: 1rem; overflow-x: auto; }
+  .diagram svg { display: block; min-width: 30rem; width: 100%; height: auto; }
+
+
+  :root { --font-bn: "Hind Siliguri", "Noto Sans Bengali", var(--lenso-font-body), system-ui, sans-serif; padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); }
+  body { font-family: var(--font-bn); line-height: 1.7; }
+  h1, h2, h3, h4, .kicker, .pb-top, .pb-stats dt, .toc a { font-family: var(--font-bn); }
+  h2 { letter-spacing: 0; }
+  [hidden] { display: none !important; }
+  body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 30; background: var(--bg); }
+  .hero-pb { padding-top: 1rem; }
+  .pb-top a { color: inherit; text-decoration: none; font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase; opacity: 0.9; }
+  .pb-top a:hover { text-decoration: underline; }
+  .pb-top .lk { display: flex; flex-wrap: wrap; gap: 0.4rem 1.25rem; justify-content: flex-end; }
+  .part h2 { font-size: 1.6rem; font-weight: 700; line-height: 1.35; text-wrap: balance; }
+  .kicker { letter-spacing: 0.04em; text-transform: none; font-size: 0.82rem; font-weight: 600; }
+  .read { max-width: 860px; }
+  .code.scroll pre { max-height: 30rem; overflow: auto; }
+  .demo-wrap { background: var(--surface); border-radius: var(--r-card); padding: clamp(0.5rem, 2vw, 1.25rem); }
+  .demo-wrap .app { max-width: none; }
+  .demo-wrap li { max-width: none; }
+  .demo-wrap .cats h2 { font-size: 1rem; font-weight: 600; margin: 0 0 0.6rem; }
+  .demo-wrap .app-head p { max-width: none; }
+  .copyall { display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; margin-top: 1.25rem; }
+  #copyall-msg { color: var(--muted); font-size: 0.9rem; }
+  .steps li code, .part td code { font-family: var(--font-mono); }
+  footer { margin-top: 3rem; padding-block: 1.5rem 2.5rem; color: var(--muted); font-size: 0.85rem; }
+  @media (max-width: 560px) { .pb-card { border-radius: 24px; } }
+
+</style>
+<style>
+/* রং আর মাপ এক জায়গায়। --lenso-* থাকলে সেটা, না থাকলে পাশের ডিফল্ট */
+.app {
+  --bg: var(--lenso-background-grouped-secondary, #ffffff);
+  --soft: var(--lenso-fill-quaternary, #f2f2f7);
+  --text: var(--lenso-label-primary, #111111);
+  --muted: var(--lenso-label-secondary, #6b6b72);
+  --line: var(--lenso-separator, #e3e3e8);
+  --brand: var(--lenso-tint, #0a84ff);
+  --brand-text: var(--lenso-tint-text, #0a6fd6);
+  --on-brand: var(--lenso-label-on-tint, #ffffff);
+  --good: var(--lenso-system-green, #30a14e);
+  --bad: var(--lenso-system-red, #e5383b);
+
+  max-width: 46rem;
+  margin: 0 auto;
+  padding: 1.25rem;
+  background: var(--bg);
+  color: var(--text);
+  border-radius: 24px;
+  font-family: "Hind Siliguri", system-ui, sans-serif;
+  line-height: 1.5;
+  box-sizing: border-box;
+}
+.app *, .app *::before, .app *::after { box-sizing: border-box; }
+
+/* ---- উপরের অংশ ---- */
+.app-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 0.75rem; }
+.app h1 { margin: 0; font-size: 1.6rem; line-height: 1.2; }
+.app-head p { margin: 0.2rem 0 0; color: var(--muted); }
+.app label { display: grid; gap: 0.25rem; font-size: 0.8rem; font-weight: 500; color: var(--muted); }
+.app input, .app select {
+  width: 100%; min-width: 0; height: 2.6rem; padding: 0 0.75rem;
+  border: 1px solid var(--line); border-radius: 12px;
+  background: var(--bg); color: var(--text); font: inherit; font-size: 0.95rem;
+}
+.app input:focus-visible, .app select:focus-visible, .app button:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+.budget { width: 9.5rem; }
+
+/* ---- সারাংশ ---- */
+.stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.6rem; margin-top: 1.1rem; }
+.stat { background: var(--soft); border-radius: 16px; padding: 0.8rem 0.9rem; display: grid; gap: 0.1rem; align-content: start; }
+.stat span { font-size: 0.78rem; color: var(--muted); }
+.stat strong { font-size: 1.35rem; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.stat small { color: var(--muted); font-size: 0.78rem; overflow-wrap: anywhere; }
+.stat strong.bad { color: var(--bad); }
+
+.meter { height: 0.6rem; margin-top: 0.8rem; background: var(--soft); border-radius: 999px; overflow: hidden; }
+#meter-fill { height: 100%; width: 0; background: var(--brand); border-radius: 999px; transition: width 0.4s ease; }
+#meter-fill.bad { background: var(--bad); }
+.hint { margin: 0.35rem 0 0; font-size: 0.82rem; color: var(--muted); }
+
+/* ---- ফর্ম ---- */
+.form { display: grid; grid-template-columns: 2fr 0.9fr 1.2fr 1.5fr auto; gap: 0.6rem; align-items: end; margin-top: 1.1rem; }
+.primary {
+  height: 2.6rem; padding: 0 1.1rem; border: 0; border-radius: 12px;
+  background: var(--brand); color: var(--on-brand); font: inherit; font-weight: 600; cursor: pointer;
+}
+.primary:hover { filter: brightness(1.08); }
+.error { margin: 0.6rem 0 0; padding: 0.55rem 0.8rem; border-radius: 12px; background: color-mix(in srgb, var(--bad) 14%, transparent); color: var(--bad); font-size: 0.9rem; }
+.error[hidden] { display: none; }
+
+/* ---- খোঁজা, ফিল্টার ---- */
+.tools { display: grid; grid-template-columns: 1fr 11rem; gap: 0.6rem; margin-top: 1.25rem; }
+.chips { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.7rem; }
+.chip {
+  padding: 0.3rem 0.8rem; border: 0; border-radius: 999px; background: var(--soft); color: var(--text);
+  font: inherit; font-size: 0.85rem; cursor: pointer;
+}
+.chip[aria-pressed="true"] { background: var(--brand); color: var(--on-brand); }
+
+/* ---- তালিকা ---- */
+.list { list-style: none; margin: 0.9rem 0 0; padding: 0; }
+.item { display: grid; grid-template-columns: auto 1fr auto auto; gap: 0.75rem; align-items: center; padding: 0.7rem 0; border-top: 1px solid var(--line); }
+.item:first-child { border-top: 0; }
+.info { min-width: 0; display: grid; }
+.info strong { overflow-wrap: anywhere; font-weight: 600; }
+.info small { color: var(--muted); font-size: 0.78rem; }
+.item b { font-variant-numeric: tabular-nums; text-align: right; }
+.tag { padding: 0.15rem 0.6rem; border-radius: 8px; font-size: 0.75rem; font-weight: 600; background: var(--soft); color: var(--brand-text); white-space: nowrap; min-width: 5.2rem; text-align: center; }
+.tag.food { color: #b7791f; }
+.tag.transport { color: #2b6cb0; }
+.tag.bills { color: #c53030; }
+.tag.study { color: #2f855a; }
+.del { width: 2rem; height: 2rem; border: 0; border-radius: 10px; background: transparent; color: var(--muted); font-size: 0.9rem; cursor: pointer; }
+.del:hover { background: color-mix(in srgb, var(--bad) 14%, transparent); color: var(--bad); }
+.empty { padding: 1.5rem 0; text-align: center; color: var(--muted); }
+
+/* ---- ক্যাটাগরি বার ---- */
+.cats { margin-top: 1.25rem; padding-top: 1rem; border-top: 1px solid var(--line); }
+.cats h2 { margin: 0 0 0.6rem; font-size: 1rem; }
+.cat-row { display: grid; grid-template-columns: 5.5rem 1fr 4.5rem; gap: 0.7rem; align-items: center; margin-top: 0.45rem; font-size: 0.9rem; }
+.cat-bar { height: 0.55rem; background: var(--soft); border-radius: 999px; overflow: hidden; }
+.cat-bar i { display: block; height: 100%; background: var(--brand); border-radius: 999px; }
+.cat-row b { font-variant-numeric: tabular-nums; text-align: right; }
+
+.app-foot { margin-top: 1.25rem; }
+.app-foot button { padding: 0; border: 0; background: none; color: var(--muted); font: inherit; font-size: 0.85rem; text-decoration: underline; cursor: pointer; }
+
+/* ---- ছোট স্ক্রিন ---- */
+@media (max-width: 640px) {
+  .app { padding: 1rem; border-radius: 20px; }
+  .stats { grid-template-columns: 1fr 1fr; }
+  .stat:last-child { grid-column: 1 / -1; }
+  .form { grid-template-columns: 1fr 1fr; }
+  .form .f-title, .form .primary { grid-column: 1 / -1; }
+  .tools { grid-template-columns: 1fr; }
+  .budget { width: 100%; }
+  .item { grid-template-columns: 1fr auto auto; }
+  .item .tag { grid-column: 1 / -1; justify-self: start; min-width: 0; }
+  .cat-row { grid-template-columns: 4.5rem 1fr 4rem; }
+}
+
+</style>
+</head>
+<body>
+<header class="hero hero-pb">
+  <div class="wrap">
+    <div class="pb-card">
+      <div class="pb-top"><b>AVENQUOR TECHNOLOGIES</b><span class="lk"><a href="project-01.html">Part 1 · CLI</a><a href="class-01.html">Cheat sheet</a><a href="index.html">← All classes</a></span></div>
+      <div class="pb-words" aria-hidden="true"><span class="w1">DEMO</span><span class="w2">DEMO</span><span class="w3">DEMO</span></div>
+      <div class="pb-row">
+        <div>
+          <h1>Expense Tracker UI</h1>
+          <p class="pb-sub">Class 01 লাইভ প্রজেক্ট, পার্ট ২ · HTML, CSS আর JavaScript</p>
+        </div>
+        <dl class="pb-stats">
+          <div><dt>ফাইল</dt><dd>3</dd></div>
+          <div><dt>অংশ</dt><dd>5</dd></div>
+          <div><dt>লাইব্রেরি</dt><dd>0</dd></div>
+        </dl>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main class="read">
+  <section class="block">
+    <h2>এই পেজে</h2>
+    <nav class="toc" aria-label="সূচি"><a href="#demo"><span>01</span>চলমান অ্যাপ</a><a href="#map"><span>02</span>কনসেপ্ট কোথায়</a><a href="#files"><span>03</span>index.html</a><a href="#css"><span>04</span>style.css</a><a href="#js"><span>05</span>app.js</a><a href="#live"><span>06</span>ক্লাসে ক্রম</a><a href="#ex"><span>07</span>বাড়ির কাজ</a></nav>
+  </section>
+
+  <section id="demo" class="part"><p class="kicker">চলমান অ্যাপ</p><h2>আগে দেখো, তারপর বানাও</h2><p>এটা আসল অ্যাপ। নিচের কোডই এখানে চলছে। খরচ যোগ করো, মুছো, ফিল্টার করো। ভুল ইনপুট দিয়ে এরর দেখো। ব্রাউজার রিলোড করলেও ডাটা থাকবে।</p><div class="demo-wrap"><main class="app">
+  <header class="app-head">
+    <div>
+      <h1>খরচের হিসাব</h1>
+      <p>প্রতিদিনের খরচ লিখে রাখো, বাজেটের মধ্যে থাকো।</p>
+    </div>
+    <label class="budget">
+      মাসিক বাজেট (৳)
+      <input id="budget" type="number" min="0" step="50" value="1000">
+    </label>
+  </header>
+
+  <section class="stats" aria-live="polite">
+    <div class="stat">
+      <span>মোট খরচ</span>
+      <strong id="stat-total">৳0</strong>
+    </div>
+    <div class="stat">
+      <span>বাকি বাজেট</span>
+      <strong id="stat-left">৳0</strong>
+    </div>
+    <div class="stat">
+      <span>সবচেয়ে বড় খরচ</span>
+      <strong id="stat-biggest">-</strong>
+      <small id="stat-biggest-title"></small>
+    </div>
+  </section>
+
+  <div class="meter" id="meter" role="progressbar" aria-label="বাজেট ব্যবহার" aria-valuemin="0" aria-valuemax="100">
+    <div id="meter-fill"></div>
+  </div>
+  <p class="hint" id="meter-text"></p>
+
+  <form class="form" id="form" novalidate>
+    <label class="f-title">কীসের খরচ
+      <input id="f-title" type="text" placeholder="যেমন: চা ও সিঙ্গারা" autocomplete="off">
+    </label>
+    <label>টাকা
+      <input id="f-amount" type="number" min="1" placeholder="60">
+    </label>
+    <label>ক্যাটাগরি
+      <select id="f-category"></select>
+    </label>
+    <label>তারিখ
+      <input id="f-date" type="date">
+    </label>
+    <button type="submit" class="primary">যোগ করো</button>
+  </form>
+  <p class="error" id="error" role="alert" hidden></p>
+
+  <div class="tools">
+    <input id="search" type="search" placeholder="খরচ খোঁজো..." aria-label="খরচ খোঁজো">
+    <select id="sort" aria-label="সাজানো">
+      <option value="new">নতুন আগে</option>
+      <option value="high">বেশি টাকা আগে</option>
+      <option value="low">কম টাকা আগে</option>
+    </select>
+  </div>
+  <div class="chips" id="chips"></div>
+
+  <ul class="list" id="list"></ul>
+
+  <section class="cats">
+    <h2>ক্যাটাগরি অনুযায়ী</h2>
+    <div id="cats"></div>
+  </section>
+
+  <footer class="app-foot">
+    <button type="button" id="reset">ডেমো ডাটা ফিরিয়ে আনো</button>
+  </footer>
+</main>
+</div><aside class="note"><b>ক্লাসে</b><p>ছাত্রদের আগে অ্যাপটা ব্যবহার করতে দাও। তারপর জিজ্ঞেস করো, "এর পেছনে কোন কোন কনসেপ্ট আছে?" উত্তরগুলো নিচের তালিকার সাথে মিলিয়ে নাও।</p></aside></section><section id="map" class="part"><p class="kicker">CLI থেকে UI</p><h2>কনসেপ্ট এখন কোথায়</h2><p>CLI প্রজেক্টের ১০ ধাপের প্রতিটা এখানে কোনো না কোনো আকারে আছে। নতুন শুধু HTML, CSS আর DOM।</p><div class="tbl"><table><thead><tr><th>ধাপ</th><th>কনসেপ্ট</th><th>এই অ্যাপে কোথায়</th></tr></thead><tbody><tr><td>০১</td><td>variables, types</td><td><code>CATEGORIES</code>, <code>state</code>, <code>seed</code></td></tr><tr><td>০২</td><td>operators, conditions</td><td><code>left &lt; 0 ? ...</code>, <code>??</code>, <code>?.</code>, <code>filter === "all"</code></td></tr><tr><td>০৩</td><td>loops</td><td><code>.map().join()</code> দিয়ে তালিকা আঁকা। ভেতরে লুপই চলছে</td></tr><tr><td>০৪</td><td>functions</td><td><code>formatTaka</code>, <code>addExpense</code>, প্রতিটা <code>render*</code></td></tr><tr><td>০৫</td><td>arrays</td><td><code>filter</code>, <code>map</code>, <code>reduce</code>, <code>sort</code>, <code>find</code></td></tr><tr><td>০৬</td><td>objects</td><td><code>byCategory</code>, <code>Object.entries</code>, <code>state</code></td></tr><tr><td>০৭</td><td>ES6</td><td>destructuring, spread, template literal</td></tr><tr><td>০৮</td><td>JSON, Date</td><td><code>localStorage</code> এ সেভ, <code>new Date()</code> দিয়ে তারিখ</td></tr><tr><td>০৯</td><td>error handling</td><td>ফর্মে <code>try/catch</code>, <code>throw</code></td></tr><tr><td>১০</td><td>async</td><td><code>load()</code> এ <code>await sleep(400)</code>, তাই "লোড হচ্ছে..." দেখা যায়</td></tr><tr><td>নতুন</td><td>DOM, ইভেন্ট</td><td><code>querySelector</code>, <code>addEventListener</code>, <code>textContent</code>, <code>innerHTML</code></td></tr></tbody></table></div></section><section id="files" class="part"><p class="kicker">প্রজেক্ট কাঠামো</p><h2>তিনটা ফাইল</h2><p>একটা ফোল্ডারে তিনটা ফাইল বানাও। কোনো ইনস্টল লাগবে না। <code>index.html</code> ব্রাউজারে খুললেই অ্যাপ চলবে।</p><div class="tbl"><table><thead><tr><th>ফাইল</th><th>কাজ</th></tr></thead><tbody><tr><td><code>index.html</code></td><td>কাঠামো: কোথায় কী থাকবে</td></tr><tr><td><code>style.css</code></td><td>চেহারা: রং, মাপ, জায়গা</td></tr><tr><td><code>app.js</code></td><td>আচরণ: ডাটা, লজিক, ক্লিকে কী হবে</td></tr></tbody></table></div><h3>index.html</h3><p>পুরো কাঠামো। <code>id</code> গুলো JavaScript এ ধরার জন্য। এখানে কোনো লজিক নেই।</p><figure class="code scroll"><figcaption><span class="fn">index.html</span><ui-button><button type="button" class="copy" aria-label="Copy code">Copy</button></ui-button></figcaption><pre><code class="html">&lt;!doctype html&gt;
+&lt;html lang=&quot;bn&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;utf-8&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+  &lt;title&gt;খরচের হিসাব&lt;/title&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&amp;display=swap&quot;&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;style.css&quot;&gt;
+&lt;/head&gt;
+&lt;body&gt;
+&lt;main class=&quot;app&quot;&gt;
+  &lt;header class=&quot;app-head&quot;&gt;
+    &lt;div&gt;
+      &lt;h1&gt;খরচের হিসাব&lt;/h1&gt;
+      &lt;p&gt;প্রতিদিনের খরচ লিখে রাখো, বাজেটের মধ্যে থাকো।&lt;/p&gt;
+    &lt;/div&gt;
+    &lt;label class=&quot;budget&quot;&gt;
+      মাসিক বাজেট (৳)
+      &lt;input id=&quot;budget&quot; type=&quot;number&quot; min=&quot;0&quot; step=&quot;50&quot; value=&quot;1000&quot;&gt;
+    &lt;/label&gt;
+  &lt;/header&gt;
+
+  &lt;section class=&quot;stats&quot; aria-live=&quot;polite&quot;&gt;
+    &lt;div class=&quot;stat&quot;&gt;
+      &lt;span&gt;মোট খরচ&lt;/span&gt;
+      &lt;strong id=&quot;stat-total&quot;&gt;৳0&lt;/strong&gt;
+    &lt;/div&gt;
+    &lt;div class=&quot;stat&quot;&gt;
+      &lt;span&gt;বাকি বাজেট&lt;/span&gt;
+      &lt;strong id=&quot;stat-left&quot;&gt;৳0&lt;/strong&gt;
+    &lt;/div&gt;
+    &lt;div class=&quot;stat&quot;&gt;
+      &lt;span&gt;সবচেয়ে বড় খরচ&lt;/span&gt;
+      &lt;strong id=&quot;stat-biggest&quot;&gt;-&lt;/strong&gt;
+      &lt;small id=&quot;stat-biggest-title&quot;&gt;&lt;/small&gt;
+    &lt;/div&gt;
+  &lt;/section&gt;
+
+  &lt;div class=&quot;meter&quot; id=&quot;meter&quot; role=&quot;progressbar&quot; aria-label=&quot;বাজেট ব্যবহার&quot; aria-valuemin=&quot;0&quot; aria-valuemax=&quot;100&quot;&gt;
+    &lt;div id=&quot;meter-fill&quot;&gt;&lt;/div&gt;
+  &lt;/div&gt;
+  &lt;p class=&quot;hint&quot; id=&quot;meter-text&quot;&gt;&lt;/p&gt;
+
+  &lt;form class=&quot;form&quot; id=&quot;form&quot; novalidate&gt;
+    &lt;label class=&quot;f-title&quot;&gt;কীসের খরচ
+      &lt;input id=&quot;f-title&quot; type=&quot;text&quot; placeholder=&quot;যেমন: চা ও সিঙ্গারা&quot; autocomplete=&quot;off&quot;&gt;
+    &lt;/label&gt;
+    &lt;label&gt;টাকা
+      &lt;input id=&quot;f-amount&quot; type=&quot;number&quot; min=&quot;1&quot; placeholder=&quot;60&quot;&gt;
+    &lt;/label&gt;
+    &lt;label&gt;ক্যাটাগরি
+      &lt;select id=&quot;f-category&quot;&gt;&lt;/select&gt;
+    &lt;/label&gt;
+    &lt;label&gt;তারিখ
+      &lt;input id=&quot;f-date&quot; type=&quot;date&quot;&gt;
+    &lt;/label&gt;
+    &lt;button type=&quot;submit&quot; class=&quot;primary&quot;&gt;যোগ করো&lt;/button&gt;
+  &lt;/form&gt;
+  &lt;p class=&quot;error&quot; id=&quot;error&quot; role=&quot;alert&quot; hidden&gt;&lt;/p&gt;
+
+  &lt;div class=&quot;tools&quot;&gt;
+    &lt;input id=&quot;search&quot; type=&quot;search&quot; placeholder=&quot;খরচ খোঁজো...&quot; aria-label=&quot;খরচ খোঁজো&quot;&gt;
+    &lt;select id=&quot;sort&quot; aria-label=&quot;সাজানো&quot;&gt;
+      &lt;option value=&quot;new&quot;&gt;নতুন আগে&lt;/option&gt;
+      &lt;option value=&quot;high&quot;&gt;বেশি টাকা আগে&lt;/option&gt;
+      &lt;option value=&quot;low&quot;&gt;কম টাকা আগে&lt;/option&gt;
+    &lt;/select&gt;
+  &lt;/div&gt;
+  &lt;div class=&quot;chips&quot; id=&quot;chips&quot;&gt;&lt;/div&gt;
+
+  &lt;ul class=&quot;list&quot; id=&quot;list&quot;&gt;&lt;/ul&gt;
+
+  &lt;section class=&quot;cats&quot;&gt;
+    &lt;h2&gt;ক্যাটাগরি অনুযায়ী&lt;/h2&gt;
+    &lt;div id=&quot;cats&quot;&gt;&lt;/div&gt;
+  &lt;/section&gt;
+
+  &lt;footer class=&quot;app-foot&quot;&gt;
+    &lt;button type=&quot;button&quot; id=&quot;reset&quot;&gt;ডেমো ডাটা ফিরিয়ে আনো&lt;/button&gt;
+  &lt;/footer&gt;
+&lt;/main&gt;
+
+  &lt;script src=&quot;app.js&quot;&gt;&lt;/script&gt;
+&lt;/body&gt;
+&lt;/html&gt;
+</code></pre></figure></section><section id="css" class="part"><p class="kicker">চেহারা</p><h2>style.css</h2><p>প্রথমে সব রং একটা জায়গায় ভেরিয়েবল করে রেখেছি, তারপর অংশ ধরে ধরে স্টাইল। ছোট স্ক্রিনের জন্য একদম শেষে একটা <code>@media</code>।</p><ul class="plain"><li><code>display: grid</code> আর <code>repeat(3, minmax(0, 1fr))</code> দিয়ে সারাংশ কার্ড সমান ভাগ।</li><li><code>.chip[aria-pressed="true"]</code> দিয়ে কোন ফিল্টার চালু সেটা দেখানো। আলাদা class লাগেনি।</li><li><code>@media (max-width: 640px)</code> এ ফর্ম দুই কলামে নামে।</li></ul><figure class="code scroll"><figcaption><span class="fn">style.css</span><ui-button><button type="button" class="copy" aria-label="Copy code">Copy</button></ui-button></figcaption><pre><code class="css">/* রং আর মাপ এক জায়গায়। --lenso-* থাকলে সেটা, না থাকলে পাশের ডিফল্ট */
+.app {
+  --bg: var(--lenso-background-grouped-secondary, #ffffff);
+  --soft: var(--lenso-fill-quaternary, #f2f2f7);
+  --text: var(--lenso-label-primary, #111111);
+  --muted: var(--lenso-label-secondary, #6b6b72);
+  --line: var(--lenso-separator, #e3e3e8);
+  --brand: var(--lenso-tint, #0a84ff);
+  --brand-text: var(--lenso-tint-text, #0a6fd6);
+  --on-brand: var(--lenso-label-on-tint, #ffffff);
+  --good: var(--lenso-system-green, #30a14e);
+  --bad: var(--lenso-system-red, #e5383b);
+
+  max-width: 46rem;
+  margin: 0 auto;
+  padding: 1.25rem;
+  background: var(--bg);
+  color: var(--text);
+  border-radius: 24px;
+  font-family: &quot;Hind Siliguri&quot;, system-ui, sans-serif;
+  line-height: 1.5;
+  box-sizing: border-box;
+}
+.app *, .app *::before, .app *::after { box-sizing: border-box; }
+
+/* ---- উপরের অংশ ---- */
+.app-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 0.75rem; }
+.app h1 { margin: 0; font-size: 1.6rem; line-height: 1.2; }
+.app-head p { margin: 0.2rem 0 0; color: var(--muted); }
+.app label { display: grid; gap: 0.25rem; font-size: 0.8rem; font-weight: 500; color: var(--muted); }
+.app input, .app select {
+  width: 100%; min-width: 0; height: 2.6rem; padding: 0 0.75rem;
+  border: 1px solid var(--line); border-radius: 12px;
+  background: var(--bg); color: var(--text); font: inherit; font-size: 0.95rem;
+}
+.app input:focus-visible, .app select:focus-visible, .app button:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+.budget { width: 9.5rem; }
+
+/* ---- সারাংশ ---- */
+.stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.6rem; margin-top: 1.1rem; }
+.stat { background: var(--soft); border-radius: 16px; padding: 0.8rem 0.9rem; display: grid; gap: 0.1rem; align-content: start; }
+.stat span { font-size: 0.78rem; color: var(--muted); }
+.stat strong { font-size: 1.35rem; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.stat small { color: var(--muted); font-size: 0.78rem; overflow-wrap: anywhere; }
+.stat strong.bad { color: var(--bad); }
+
+.meter { height: 0.6rem; margin-top: 0.8rem; background: var(--soft); border-radius: 999px; overflow: hidden; }
+#meter-fill { height: 100%; width: 0; background: var(--brand); border-radius: 999px; transition: width 0.4s ease; }
+#meter-fill.bad { background: var(--bad); }
+.hint { margin: 0.35rem 0 0; font-size: 0.82rem; color: var(--muted); }
+
+/* ---- ফর্ম ---- */
+.form { display: grid; grid-template-columns: 2fr 0.9fr 1.2fr 1.5fr auto; gap: 0.6rem; align-items: end; margin-top: 1.1rem; }
+.primary {
+  height: 2.6rem; padding: 0 1.1rem; border: 0; border-radius: 12px;
+  background: var(--brand); color: var(--on-brand); font: inherit; font-weight: 600; cursor: pointer;
+}
+.primary:hover { filter: brightness(1.08); }
+.error { margin: 0.6rem 0 0; padding: 0.55rem 0.8rem; border-radius: 12px; background: color-mix(in srgb, var(--bad) 14%, transparent); color: var(--bad); font-size: 0.9rem; }
+.error[hidden] { display: none; }
+
+/* ---- খোঁজা, ফিল্টার ---- */
+.tools { display: grid; grid-template-columns: 1fr 11rem; gap: 0.6rem; margin-top: 1.25rem; }
+.chips { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.7rem; }
+.chip {
+  padding: 0.3rem 0.8rem; border: 0; border-radius: 999px; background: var(--soft); color: var(--text);
+  font: inherit; font-size: 0.85rem; cursor: pointer;
+}
+.chip[aria-pressed=&quot;true&quot;] { background: var(--brand); color: var(--on-brand); }
+
+/* ---- তালিকা ---- */
+.list { list-style: none; margin: 0.9rem 0 0; padding: 0; }
+.item { display: grid; grid-template-columns: auto 1fr auto auto; gap: 0.75rem; align-items: center; padding: 0.7rem 0; border-top: 1px solid var(--line); }
+.item:first-child { border-top: 0; }
+.info { min-width: 0; display: grid; }
+.info strong { overflow-wrap: anywhere; font-weight: 600; }
+.info small { color: var(--muted); font-size: 0.78rem; }
+.item b { font-variant-numeric: tabular-nums; text-align: right; }
+.tag { padding: 0.15rem 0.6rem; border-radius: 8px; font-size: 0.75rem; font-weight: 600; background: var(--soft); color: var(--brand-text); white-space: nowrap; min-width: 5.2rem; text-align: center; }
+.tag.food { color: #b7791f; }
+.tag.transport { color: #2b6cb0; }
+.tag.bills { color: #c53030; }
+.tag.study { color: #2f855a; }
+.del { width: 2rem; height: 2rem; border: 0; border-radius: 10px; background: transparent; color: var(--muted); font-size: 0.9rem; cursor: pointer; }
+.del:hover { background: color-mix(in srgb, var(--bad) 14%, transparent); color: var(--bad); }
+.empty { padding: 1.5rem 0; text-align: center; color: var(--muted); }
+
+/* ---- ক্যাটাগরি বার ---- */
+.cats { margin-top: 1.25rem; padding-top: 1rem; border-top: 1px solid var(--line); }
+.cats h2 { margin: 0 0 0.6rem; font-size: 1rem; }
+.cat-row { display: grid; grid-template-columns: 5.5rem 1fr 4.5rem; gap: 0.7rem; align-items: center; margin-top: 0.45rem; font-size: 0.9rem; }
+.cat-bar { height: 0.55rem; background: var(--soft); border-radius: 999px; overflow: hidden; }
+.cat-bar i { display: block; height: 100%; background: var(--brand); border-radius: 999px; }
+.cat-row b { font-variant-numeric: tabular-nums; text-align: right; }
+
+.app-foot { margin-top: 1.25rem; }
+.app-foot button { padding: 0; border: 0; background: none; color: var(--muted); font: inherit; font-size: 0.85rem; text-decoration: underline; cursor: pointer; }
+
+/* ---- ছোট স্ক্রিন ---- */
+@media (max-width: 640px) {
+  .app { padding: 1rem; border-radius: 20px; }
+  .stats { grid-template-columns: 1fr 1fr; }
+  .stat:last-child { grid-column: 1 / -1; }
+  .form { grid-template-columns: 1fr 1fr; }
+  .form .f-title, .form .primary { grid-column: 1 / -1; }
+  .tools { grid-template-columns: 1fr; }
+  .budget { width: 100%; }
+  .item { grid-template-columns: 1fr auto auto; }
+  .item .tag { grid-column: 1 / -1; justify-self: start; min-width: 0; }
+  .cat-row { grid-template-columns: 4.5rem 1fr 4rem; }
+}
+</code></pre></figure></section><section id="js" class="part"><p class="kicker">আচরণ</p><h2>app.js, পাঁচ অংশে</h2><p>পুরো ফাইল একটাই, এখানে বোঝানোর জন্য পাঁচ ভাগ করা। ক্রমটা মনে রাখো: <b>ডাটা, ফাংশন, আঁকা, ইভেন্ট, শুরু</b>।</p><aside class="note"><b>মূল ধারণা</b><p>অ্যাপের সবকিছু একটা <code>state</code> অবজেক্টে। কিছু বদলালে আগে <code>state</code> বদলাও, তারপর <code>render()</code> ডাকো। DOM হাতে হাতে বদলাতে যেও না।</p></aside><h3>১. ডাটা</h3><p>state, ধ্রুবক আর শুরুর ডাটা। ধাপ ০১, ০৫, ০৬ এর কনসেপ্ট।</p><figure class="code" data-js="1"><figcaption><span class="fn">app.js, অংশ 1</span><ui-button><button type="button" class="copy" aria-label="Copy code">Copy</button></ui-button></figcaption><pre><code class="js">// ===== ১. ডাটা =====
+const STORAGE_KEY = &quot;expense-tracker-v1&quot;;
+
+const CATEGORIES = {
+  food: &quot;খাবার&quot;,
+  transport: &quot;যাতায়াত&quot;,
+  bills: &quot;বিল&quot;,
+  study: &quot;পড়াশোনা&quot;,
+  other: &quot;অন্যান্য&quot;,
+};
+
+const seed = [
+  { id: 1, title: &quot;চা ও সিঙ্গারা&quot;, amount: 60, category: &quot;food&quot;, date: &quot;2026-12-01&quot; },
+  { id: 2, title: &quot;মোবাইল রিচার্জ&quot;, amount: 199, category: &quot;bills&quot;, date: &quot;2026-12-01&quot; },
+  { id: 3, title: &quot;রিকশা ভাড়া&quot;, amount: 40, category: &quot;transport&quot;, date: &quot;2026-12-02&quot; },
+  { id: 4, title: &quot;দুপুরের ভাত&quot;, amount: 120, category: &quot;food&quot;, date: &quot;2026-12-02&quot; },
+  { id: 5, title: &quot;খাতা ও কলম&quot;, amount: 85, category: &quot;study&quot;, date: &quot;2026-12-03&quot; },
+  { id: 6, title: &quot;বাস ভাড়া&quot;, amount: 30, category: &quot;transport&quot;, date: &quot;2026-12-04&quot; },
+];
+
+// পুরো অ্যাপের অবস্থা এই এক জায়গায়। বদলালেই আবার render()
+const state = {
+  expenses: [],
+  budget: 1000,
+  filter: &quot;all&quot;,
+  sort: &quot;new&quot;,
+  query: &quot;&quot;,
+  loading: true,
+};
+</code></pre></figure><h3>২. ছোট ফাংশন</h3><p>ইন্টারফেস ছাড়া খাঁটি লজিক। CLI অ্যাপের ফাংশনগুলোই প্রায় হুবহু। ধাপ ০৪, ০৫, ০৯।</p><figure class="code" data-js="1"><figcaption><span class="fn">app.js, অংশ 2</span><ui-button><button type="button" class="copy" aria-label="Copy code">Copy</button></ui-button></figcaption><pre><code class="js">// ===== ২. ছোট ফাংশন (DOM ছোঁয় না) =====
+const $ = (selector) =&gt; document.querySelector(selector);
+const formatTaka = (n) =&gt; &quot;৳&quot; + n.toLocaleString(&quot;en-US&quot;);
+
+// ইউজারের লেখা HTML হিসেবে না বসিয়ে সাধারণ লেখা হিসেবে বসানোর জন্য
+const escapeHtml = (text) =&gt;
+  text.replace(/[&amp;&lt;&gt;&quot;&#x27;]/g, (ch) =&gt; ({ &quot;&amp;&quot;: &quot;&amp;amp;&quot;, &quot;&lt;&quot;: &quot;&amp;lt;&quot;, &quot;&gt;&quot;: &quot;&amp;gt;&quot;, &#x27;&quot;&#x27;: &quot;&amp;quot;&quot;, &quot;&#x27;&quot;: &quot;&amp;#39;&quot; })[ch]);
+
+const sum = (list) =&gt; list.reduce((total, e) =&gt; total + e.amount, 0);
+
+const byCategory = (list) =&gt;
+  list.reduce((acc, { category, amount }) =&gt; ({ ...acc, [category]: (acc[category] ?? 0) + amount }), {});
+
+function addExpense(list, { title, amount, category, date }) {
+  if (typeof title !== &quot;string&quot; || title.trim() === &quot;&quot;) throw new Error(&quot;কীসের খরচ, সেটা লিখতে হবে&quot;);
+  if (!Number.isFinite(amount) || amount &lt;= 0) throw new RangeError(&quot;টাকার পরিমাণ ০ এর বেশি হতে হবে&quot;);
+  if (!(category in CATEGORIES)) throw new Error(&quot;একটা ক্যাটাগরি বেছে নাও&quot;);
+  if (Number.isNaN(new Date(date).getTime())) throw new Error(&quot;তারিখ ঠিক নেই&quot;);
+  const id = Math.max(0, ...list.map((e) =&gt; e.id)) + 1;
+  return [...list, { id, title: title.trim(), amount, category, date }];
+}
+
+const removeExpense = (list, id) =&gt; list.filter((e) =&gt; e.id !== id);
+
+// ফিল্টার + খোঁজা + সাজানো মিলিয়ে যা দেখানো হবে
+function visibleExpenses({ expenses, filter, sort, query }) {
+  const q = query.trim().toLowerCase();
+  const list = expenses.filter(
+    (e) =&gt; (filter === &quot;all&quot; || e.category === filter) &amp;&amp; e.title.toLowerCase().includes(q)
+  );
+  const sorters = {
+    new: (a, b) =&gt; b.id - a.id,
+    high: (a, b) =&gt; b.amount - a.amount,
+    low: (a, b) =&gt; a.amount - b.amount,
+  };
+  return list.sort(sorters[sort]);
+}
+</code></pre></figure><h3>৩. screen আঁকা (render)</h3><p>state থেকে HTML বানিয়ে পাতায় বসানো। template literal, map, join, optional chaining।</p><figure class="code" data-js="1"><figcaption><span class="fn">app.js, অংশ 3</span><ui-button><button type="button" class="copy" aria-label="Copy code">Copy</button></ui-button></figcaption><pre><code class="js">// ===== ৩. render: state দেখে পর্দা আঁকা =====
+function renderStats() {
+  const total = sum(state.expenses);
+  const left = state.budget - total;
+  const biggest = state.expenses.reduce((max, e) =&gt; (e.amount &gt; (max?.amount ?? 0) ? e : max), null);
+
+  $(&quot;#stat-total&quot;).textContent = formatTaka(total);
+  $(&quot;#stat-left&quot;).textContent = (left &lt; 0 ? &quot;-&quot; : &quot;&quot;) + formatTaka(Math.abs(left));
+  $(&quot;#stat-left&quot;).classList.toggle(&quot;bad&quot;, left &lt; 0);
+  $(&quot;#stat-biggest&quot;).textContent = biggest ? formatTaka(biggest.amount) : &quot;-&quot;;
+  $(&quot;#stat-biggest-title&quot;).textContent = biggest?.title ?? &quot;&quot;;
+
+  const percent = state.budget &gt; 0 ? Math.min(100, Math.round((total / state.budget) * 100)) : 0;
+  $(&quot;#meter-fill&quot;).style.width = percent + &quot;%&quot;;
+  $(&quot;#meter-fill&quot;).classList.toggle(&quot;bad&quot;, left &lt; 0);
+  $(&quot;#meter&quot;).setAttribute(&quot;aria-valuenow&quot;, percent);
+  $(&quot;#meter-text&quot;).textContent =
+    left &lt; 0 ? `বাজেট ${formatTaka(-left)} পার হয়ে গেছে!` : `বাজেটের ${percent}% খরচ হয়েছে`;
+}
+
+function renderList() {
+  if (state.loading) {
+    $(&quot;#list&quot;).innerHTML = `&lt;li class=&quot;empty&quot;&gt;লোড হচ্ছে...&lt;/li&gt;`;
+    return;
+  }
+  const list = visibleExpenses(state);
+  $(&quot;#list&quot;).innerHTML =
+    list.length === 0
+      ? `&lt;li class=&quot;empty&quot;&gt;কোনো খরচ পাওয়া যায়নি&lt;/li&gt;`
+      : list
+          .map(
+            ({ id, title, amount, category, date }) =&gt; `
+    &lt;li class=&quot;item&quot;&gt;
+      &lt;span class=&quot;tag ${category}&quot;&gt;${CATEGORIES[category]}&lt;/span&gt;
+      &lt;div class=&quot;info&quot;&gt;&lt;strong&gt;${escapeHtml(title)}&lt;/strong&gt;&lt;small&gt;${date}&lt;/small&gt;&lt;/div&gt;
+      &lt;b&gt;${formatTaka(amount)}&lt;/b&gt;
+      &lt;button type=&quot;button&quot; class=&quot;del&quot; data-id=&quot;${id}&quot; aria-label=&quot;${escapeHtml(title)} মুছে ফেলো&quot;&gt;✕&lt;/button&gt;
+    &lt;/li&gt;`
+          )
+          .join(&quot;&quot;);
+}
+
+function renderChips() {
+  $(&quot;#chips&quot;).innerHTML = [&quot;all&quot;, ...Object.keys(CATEGORIES)]
+    .map(
+      (key) =&gt;
+        `&lt;button type=&quot;button&quot; class=&quot;chip&quot; data-filter=&quot;${key}&quot; aria-pressed=&quot;${state.filter === key}&quot;&gt;${
+          key === &quot;all&quot; ? &quot;সব&quot; : CATEGORIES[key]
+        }&lt;/button&gt;`
+    )
+    .join(&quot;&quot;);
+}
+
+function renderCategories() {
+  const totals = Object.entries(byCategory(state.expenses)).sort((a, b) =&gt; b[1] - a[1]);
+  const max = totals[0]?.[1] ?? 1;
+  $(&quot;#cats&quot;).innerHTML = totals
+    .map(
+      ([cat, total]) =&gt; `
+    &lt;div class=&quot;cat-row&quot;&gt;
+      &lt;span&gt;${CATEGORIES[cat]}&lt;/span&gt;
+      &lt;div class=&quot;cat-bar&quot;&gt;&lt;i style=&quot;width:${(total / max) * 100}%&quot;&gt;&lt;/i&gt;&lt;/div&gt;
+      &lt;b&gt;${formatTaka(total)}&lt;/b&gt;
+    &lt;/div&gt;`
+    )
+    .join(&quot;&quot;);
+}
+
+function render() {
+  renderStats();
+  renderList();
+  renderChips();
+  renderCategories();
+}
+</code></pre></figure><h3>৪. ইভেন্ট</h3><p>ক্লিক, টাইপ, সাবমিট। ফর্মে try/catch দিয়ে ভুল ধরা, event delegation দিয়ে মুছে ফেলা।</p><figure class="code" data-js="1"><figcaption><span class="fn">app.js, অংশ 4</span><ui-button><button type="button" class="copy" aria-label="Copy code">Copy</button></ui-button></figcaption><pre><code class="js">// ===== ৪. ইভেন্ট: ইউজার কিছু করলে কী হবে =====
+function showError(message) {
+  $(&quot;#error&quot;).textContent = message;
+  $(&quot;#error&quot;).hidden = message === &quot;&quot;;
+}
+
+function setDefaults() {
+  $(&quot;#f-date&quot;).value = new Date().toISOString().slice(0, 10);
+}
+
+$(&quot;#form&quot;).addEventListener(&quot;submit&quot;, (event) =&gt; {
+  event.preventDefault(); // পাতা রিলোড বন্ধ
+  try {
+    state.expenses = addExpense(state.expenses, {
+      title: $(&quot;#f-title&quot;).value,
+      amount: Number($(&quot;#f-amount&quot;).value),
+      category: $(&quot;#f-category&quot;).value,
+      date: $(&quot;#f-date&quot;).value,
+    });
+    showError(&quot;&quot;);
+    event.target.reset();
+    setDefaults();
+    save();
+    render();
+    $(&quot;#f-title&quot;).focus();
+  } catch (err) {
+    showError(err.message); // ফাংশন যে throw করেছে সেটাই ইউজারকে দেখানো
+  }
+});
+
+// একটা তালিকার সব ✕ বাটনের জন্য একটাই listener
+$(&quot;#list&quot;).addEventListener(&quot;click&quot;, (event) =&gt; {
+  const button = event.target.closest(&quot;.del&quot;);
+  if (!button) return;
+  state.expenses = removeExpense(state.expenses, Number(button.dataset.id));
+  save();
+  render();
+});
+
+$(&quot;#chips&quot;).addEventListener(&quot;click&quot;, (event) =&gt; {
+  const chip = event.target.closest(&quot;.chip&quot;);
+  if (!chip) return;
+  state.filter = chip.dataset.filter;
+  render();
+});
+
+$(&quot;#search&quot;).addEventListener(&quot;input&quot;, (event) =&gt; {
+  state.query = event.target.value;
+  renderList();
+});
+
+$(&quot;#sort&quot;).addEventListener(&quot;change&quot;, (event) =&gt; {
+  state.sort = event.target.value;
+  renderList();
+});
+
+$(&quot;#budget&quot;).addEventListener(&quot;input&quot;, (event) =&gt; {
+  state.budget = Math.max(0, Number(event.target.value) || 0);
+  save();
+  renderStats();
+});
+
+$(&quot;#reset&quot;).addEventListener(&quot;click&quot;, () =&gt; {
+  state.expenses = structuredClone(seed);
+  state.budget = 1000;
+  $(&quot;#budget&quot;).value = state.budget;
+  save();
+  render();
+});
+</code></pre></figure><h3>৫. সেভ, লোড আর শুরু</h3><p>JSON, localStorage, async/await। ধাপ ০৮ আর ১০ এর কনসেপ্ট একসাথে।</p><figure class="code" data-js="1"><figcaption><span class="fn">app.js, অংশ 5</span><ui-button><button type="button" class="copy" aria-label="Copy code">Copy</button></ui-button></figcaption><pre><code class="js">// ===== ৫. সেভ, লোড আর শুরু =====
+function save() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ expenses: state.expenses, budget: state.budget }));
+  } catch {
+    // ব্রাউজার সেভ করতে না দিলে অ্যাপ চলতেই থাকবে
+  }
+}
+
+const sleep = (ms) =&gt; new Promise((resolve) =&gt; setTimeout(resolve, ms));
+
+async function load() {
+  await sleep(400); // সত্যিকারের সার্ভার থেকে আনলে যেমন একটু সময় লাগত
+  try {
+    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
+    if (saved?.expenses) return saved;
+  } catch {
+    // সেভ করা ডাটা নষ্ট হলে নিচের ডিফল্টে যাবে
+  }
+  return { expenses: structuredClone(seed), budget: 1000 };
+}
+
+async function init() {
+  $(&quot;#f-category&quot;).innerHTML = Object.entries(CATEGORIES)
+    .map(([key, label]) =&gt; `&lt;option value=&quot;${key}&quot;&gt;${label}&lt;/option&gt;`)
+    .join(&quot;&quot;);
+  setDefaults();
+  render(); // আগে &quot;লোড হচ্ছে&quot; দেখাও
+
+  const data = await load();
+  state.expenses = data.expenses;
+  state.budget = data.budget;
+  state.loading = false;
+  $(&quot;#budget&quot;).value = state.budget;
+  render();
+}
+
+init();
+</code></pre></figure><div class="copyall"><ui-button><button type="button" id="copyall">পুরো app.js কপি করো</button></ui-button><span id="copyall-msg" aria-live="polite"></span></div></section><section id="live" class="part"><p class="kicker">লাইভ কোডিং ক্রম</p><h2>ক্লাসে কীভাবে বানাবে</h2><p>প্রতিটা ধাপ শেষে ব্রাউজার রিফ্রেশ করে ফল দেখাও।</p><ol class="steps"><li><code>index.html</code> এ শুধু কাঠামো লেখো। CSS ছাড়া কেমন দেখায় সেটা দেখাও।</li><li><code>style.css</code> জুড়ে দাও। কেবল মূল চেহারা: <code>.app</code>, <code>.stats</code>, <code>.form</code>।</li><li><code>app.js</code> এর অংশ ১ আর ২: ডাটা আর ফাংশন। <code>console.log(sum(seed))</code> দিয়ে ব্রাউজারের Console এ চালাও।</li><li>অংশ ৩: <code>render()</code>। পর্দায় প্রথমবার ডাটা আসবে, এটাই সবচেয়ে বড় মুহূর্ত।</li><li>অংশ ৪: ফর্ম, মুছে ফেলা, ফিল্টার। একটা একটা করে।</li><li>অংশ ৫: সেভ, লোড, <code>init()</code>। রিলোড করে ডাটা থাকা দেখাও।</li></ol></section><section id="ex" class="part"><p class="kicker">বাড়ির কাজ</p><h2>নিজে করো</h2><ul class="plain"><li><b>এক্সারসাইজ ১:</b> ক্যাটাগরি বেছে নিলে ওপরের "মোট খরচ" শুধু ওই ক্যাটাগরির মোট দেখাবে।</li><li><b>এক্সারসাইজ ২:</b> একটা খরচের ওপর ডাবল ক্লিক করলে টাকার পরিমাণ বদলানো যাবে।</li><li><b>এক্সারসাইজ ৩:</b> একটা "আজকের খরচ" কার্ড যোগ করো। <code>date</code> কে আজকের তারিখের সাথে মেলাবে।</li><li><b>এক্সারসাইজ ৪ (কঠিন):</b> ক্যাটাগরি নিজে যোগ করার ফর্ম বানাও। <code>CATEGORIES</code> এর ভেতরটা তখন বদলাবে।</li></ul><aside class="note"><b>ইঙ্গিত</b><p>প্রতিটাতেই আগে <code>state</code> এ কী বদলাবে ঠিক করো, তারপর <code>render*</code> ফাংশন।</p></aside></section>
+
+  <nav class="pager" aria-label="Navigation"><a href="project-01.html"><small>আগের পার্ট</small>CLI Expense Tracker</a><a href="index.html"><small>ফিরে যাও</small>সব ক্লাস</a></nav>
+</main>
+
+<footer>
+  <div class="read">Avenquor Technologies · AERP Internship Program 2026</div>
+</footer>
+
+<script type="module" src="https://cdn.jsdelivr.net/npm/@ui-sdk/web@0.1.0-beta.17/browser/web.js"></script>
+<script>
+(function () {
+  function esc(s) { return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
+  var RE = /(\/\/[^\n]*)|(`(?:[^`\\]|\\.)*`|"(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*')|\b(const|let|var|function|return|if|else|for|while|of|in|new|continue|break|typeof|delete|null|undefined|true|false|async|await|class|extends|import|export|default|throw|try|catch|finally|this|require|from|switch|case)\b|\b(\d+(?:\.\d+)?)\b/g;
+  document.querySelectorAll("code.js").forEach(function (el) {
+    var src = el.textContent, out = "", last = 0, m;
+    RE.lastIndex = 0;
+    while ((m = RE.exec(src))) {
+      out += esc(src.slice(last, m.index));
+      var cls = m[1] ? "c" : m[2] ? "s" : m[3] ? "k" : "n";
+      out += '<span class="' + cls + '">' + esc(m[0]) + "</span>";
+      last = m.index + m[0].length;
+    }
+    el.innerHTML = out + esc(src.slice(last));
+  });
+
+  document.querySelectorAll("button.copy").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      var pre = btn.closest("figure").querySelector("code");
+      var text = pre.textContent;
+      function done(ok) {
+        btn.textContent = ok ? "Copied" : "Select and copy";
+        setTimeout(function () { btn.textContent = "Copy"; }, 1600);
+      }
+      try {
+        navigator.clipboard.writeText(text).then(function () { done(true); }, function () { fallback(); });
+      } catch (err) { fallback(); }
+      function fallback() {
+        try {
+          var r = document.createRange(); r.selectNodeContents(pre);
+          var s = window.getSelection(); s.removeAllRanges(); s.addRange(r);
+        } catch (err) {}
+        done(false);
+      }
+    });
+  });
+})();
+</script>
+<script>
+(function () {
+  var b = document.getElementById("copyall"), msg = document.getElementById("copyall-msg");
+  if (!b) return;
+  b.addEventListener("click", function () {
+    var text = Array.prototype.map.call(document.querySelectorAll("figure[data-js] code"), function (c) { return c.textContent.replace(/\n$/, ""); }).join("\n\n");
+    function done(t) { msg.textContent = t; setTimeout(function () { msg.textContent = ""; }, 2000); }
+    try { navigator.clipboard.writeText(text).then(function () { done("কপি হয়েছে"); }, function () { done("কপি করা গেল না, কোড সিলেক্ট করে কপি করো"); }); }
+    catch (err) { done("কপি করা গেল না, কোড সিলেক্ট করে কপি করো"); }
+  });
+})();
+</script>
+<script>
+// ===== ১. ডাটা =====
+const STORAGE_KEY = "expense-tracker-v1";
+
+const CATEGORIES = {
+  food: "খাবার",
+  transport: "যাতায়াত",
+  bills: "বিল",
+  study: "পড়াশোনা",
+  other: "অন্যান্য",
+};
+
+const seed = [
+  { id: 1, title: "চা ও সিঙ্গারা", amount: 60, category: "food", date: "2026-12-01" },
+  { id: 2, title: "মোবাইল রিচার্জ", amount: 199, category: "bills", date: "2026-12-01" },
+  { id: 3, title: "রিকশা ভাড়া", amount: 40, category: "transport", date: "2026-12-02" },
+  { id: 4, title: "দুপুরের ভাত", amount: 120, category: "food", date: "2026-12-02" },
+  { id: 5, title: "খাতা ও কলম", amount: 85, category: "study", date: "2026-12-03" },
+  { id: 6, title: "বাস ভাড়া", amount: 30, category: "transport", date: "2026-12-04" },
+];
+
+// পুরো অ্যাপের অবস্থা এই এক জায়গায়। বদলালেই আবার render()
+const state = {
+  expenses: [],
+  budget: 1000,
+  filter: "all",
+  sort: "new",
+  query: "",
+  loading: true,
+};
+
+// ===== ২. ছোট ফাংশন (DOM ছোঁয় না) =====
+const $ = (selector) => document.querySelector(selector);
+const formatTaka = (n) => "৳" + n.toLocaleString("en-US");
+
+// ইউজারের লেখা HTML হিসেবে না বসিয়ে সাধারণ লেখা হিসেবে বসানোর জন্য
+const escapeHtml = (text) =>
+  text.replace(/[&<>"']/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[ch]);
+
+const sum = (list) => list.reduce((total, e) => total + e.amount, 0);
+
+const byCategory = (list) =>
+  list.reduce((acc, { category, amount }) => ({ ...acc, [category]: (acc[category] ?? 0) + amount }), {});
+
+function addExpense(list, { title, amount, category, date }) {
+  if (typeof title !== "string" || title.trim() === "") throw new Error("কীসের খরচ, সেটা লিখতে হবে");
+  if (!Number.isFinite(amount) || amount <= 0) throw new RangeError("টাকার পরিমাণ ০ এর বেশি হতে হবে");
+  if (!(category in CATEGORIES)) throw new Error("একটা ক্যাটাগরি বেছে নাও");
+  if (Number.isNaN(new Date(date).getTime())) throw new Error("তারিখ ঠিক নেই");
+  const id = Math.max(0, ...list.map((e) => e.id)) + 1;
+  return [...list, { id, title: title.trim(), amount, category, date }];
+}
+
+const removeExpense = (list, id) => list.filter((e) => e.id !== id);
+
+// ফিল্টার + খোঁজা + সাজানো মিলিয়ে যা দেখানো হবে
+function visibleExpenses({ expenses, filter, sort, query }) {
+  const q = query.trim().toLowerCase();
+  const list = expenses.filter(
+    (e) => (filter === "all" || e.category === filter) && e.title.toLowerCase().includes(q)
+  );
+  const sorters = {
+    new: (a, b) => b.id - a.id,
+    high: (a, b) => b.amount - a.amount,
+    low: (a, b) => a.amount - b.amount,
+  };
+  return list.sort(sorters[sort]);
+}
+
+// ===== ৩. render: state দেখে পর্দা আঁকা =====
+function renderStats() {
+  const total = sum(state.expenses);
+  const left = state.budget - total;
+  const biggest = state.expenses.reduce((max, e) => (e.amount > (max?.amount ?? 0) ? e : max), null);
+
+  $("#stat-total").textContent = formatTaka(total);
+  $("#stat-left").textContent = (left < 0 ? "-" : "") + formatTaka(Math.abs(left));
+  $("#stat-left").classList.toggle("bad", left < 0);
+  $("#stat-biggest").textContent = biggest ? formatTaka(biggest.amount) : "-";
+  $("#stat-biggest-title").textContent = biggest?.title ?? "";
+
+  const percent = state.budget > 0 ? Math.min(100, Math.round((total / state.budget) * 100)) : 0;
+  $("#meter-fill").style.width = percent + "%";
+  $("#meter-fill").classList.toggle("bad", left < 0);
+  $("#meter").setAttribute("aria-valuenow", percent);
+  $("#meter-text").textContent =
+    left < 0 ? `বাজেট ${formatTaka(-left)} পার হয়ে গেছে!` : `বাজেটের ${percent}% খরচ হয়েছে`;
+}
+
+function renderList() {
+  if (state.loading) {
+    $("#list").innerHTML = `<li class="empty">লোড হচ্ছে...</li>`;
+    return;
+  }
+  const list = visibleExpenses(state);
+  $("#list").innerHTML =
+    list.length === 0
+      ? `<li class="empty">কোনো খরচ পাওয়া যায়নি</li>`
+      : list
+          .map(
+            ({ id, title, amount, category, date }) => `
+    <li class="item">
+      <span class="tag ${category}">${CATEGORIES[category]}</span>
+      <div class="info"><strong>${escapeHtml(title)}</strong><small>${date}</small></div>
+      <b>${formatTaka(amount)}</b>
+      <button type="button" class="del" data-id="${id}" aria-label="${escapeHtml(title)} মুছে ফেলো">✕</button>
+    </li>`
+          )
+          .join("");
+}
+
+function renderChips() {
+  $("#chips").innerHTML = ["all", ...Object.keys(CATEGORIES)]
+    .map(
+      (key) =>
+        `<button type="button" class="chip" data-filter="${key}" aria-pressed="${state.filter === key}">${
+          key === "all" ? "সব" : CATEGORIES[key]
+        }</button>`
+    )
+    .join("");
+}
+
+function renderCategories() {
+  const totals = Object.entries(byCategory(state.expenses)).sort((a, b) => b[1] - a[1]);
+  const max = totals[0]?.[1] ?? 1;
+  $("#cats").innerHTML = totals
+    .map(
+      ([cat, total]) => `
+    <div class="cat-row">
+      <span>${CATEGORIES[cat]}</span>
+      <div class="cat-bar"><i style="width:${(total / max) * 100}%"></i></div>
+      <b>${formatTaka(total)}</b>
+    </div>`
+    )
+    .join("");
+}
+
+function render() {
+  renderStats();
+  renderList();
+  renderChips();
+  renderCategories();
+}
+
+// ===== ৪. ইভেন্ট: ইউজার কিছু করলে কী হবে =====
+function showError(message) {
+  $("#error").textContent = message;
+  $("#error").hidden = message === "";
+}
+
+function setDefaults() {
+  $("#f-date").value = new Date().toISOString().slice(0, 10);
+}
+
+$("#form").addEventListener("submit", (event) => {
+  event.preventDefault(); // পাতা রিলোড বন্ধ
+  try {
+    state.expenses = addExpense(state.expenses, {
+      title: $("#f-title").value,
+      amount: Number($("#f-amount").value),
+      category: $("#f-category").value,
+      date: $("#f-date").value,
+    });
+    showError("");
+    event.target.reset();
+    setDefaults();
+    save();
+    render();
+    $("#f-title").focus();
+  } catch (err) {
+    showError(err.message); // ফাংশন যে throw করেছে সেটাই ইউজারকে দেখানো
+  }
+});
+
+// একটা তালিকার সব ✕ বাটনের জন্য একটাই listener
+$("#list").addEventListener("click", (event) => {
+  const button = event.target.closest(".del");
+  if (!button) return;
+  state.expenses = removeExpense(state.expenses, Number(button.dataset.id));
+  save();
+  render();
+});
+
+$("#chips").addEventListener("click", (event) => {
+  const chip = event.target.closest(".chip");
+  if (!chip) return;
+  state.filter = chip.dataset.filter;
+  render();
+});
+
+$("#search").addEventListener("input", (event) => {
+  state.query = event.target.value;
+  renderList();
+});
+
+$("#sort").addEventListener("change", (event) => {
+  state.sort = event.target.value;
+  renderList();
+});
+
+$("#budget").addEventListener("input", (event) => {
+  state.budget = Math.max(0, Number(event.target.value) || 0);
+  save();
+  renderStats();
+});
+
+$("#reset").addEventListener("click", () => {
+  state.expenses = structuredClone(seed);
+  state.budget = 1000;
+  $("#budget").value = state.budget;
+  save();
+  render();
+});
+
+// ===== ৫. সেভ, লোড আর শুরু =====
+function save() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ expenses: state.expenses, budget: state.budget }));
+  } catch {
+    // ব্রাউজার সেভ করতে না দিলে অ্যাপ চলতেই থাকবে
+  }
+}
+
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+async function load() {
+  await sleep(400); // সত্যিকারের সার্ভার থেকে আনলে যেমন একটু সময় লাগত
+  try {
+    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
+    if (saved?.expenses) return saved;
+  } catch {
+    // সেভ করা ডাটা নষ্ট হলে নিচের ডিফল্টে যাবে
+  }
+  return { expenses: structuredClone(seed), budget: 1000 };
+}
+
+async function init() {
+  $("#f-category").innerHTML = Object.entries(CATEGORIES)
+    .map(([key, label]) => `<option value="${key}">${label}</option>`)
+    .join("");
+  setDefaults();
+  render(); // আগে "লোড হচ্ছে" দেখাও
+
+  const data = await load();
+  state.expenses = data.expenses;
+  state.budget = data.budget;
+  state.loading = false;
+  $("#budget").value = state.budget;
+  render();
+}
+
+init();
+
+</script>
+</body>
+</html>

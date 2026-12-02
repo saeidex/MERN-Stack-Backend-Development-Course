@@ -1,0 +1,1039 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="claude:viewport-fit-sides" content="cover">
+<title>Expense Tracker Live Project</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="lenso.css">
+<link rel="stylesheet" href="web.css">
+<style>
+
+  /* Layout: Lenso grouped-list page. A rounded brand card up top, a 10-step path, then the class ledger built from ui-sdk web components. */
+  :root {
+    /* Page tokens, all drawn from the Lenso theme (lenso.css), so light and dark follow it. */
+    --bg: var(--lenso-background-grouped-primary);
+    --surface: var(--lenso-background-grouped-secondary);
+    --fg: var(--lenso-label-primary);
+    --muted: var(--lenso-label-secondary);
+    --line: var(--lenso-separator);
+    --tint: var(--lenso-tint);
+    --accent: var(--lenso-tint-text);
+    --accent-soft: color-mix(in srgb, var(--lenso-tint) 12%, var(--surface));
+    --on-accent: var(--lenso-label-on-tint);
+    --r-card: 20px;
+    --r-tile: 16px;
+    --r-ctl: 12px;
+
+    --font-body: var(--lenso-font-body);
+    --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+
+    /* Brand card: Avenquor navy to blue, white text in both themes. */
+    --hero-a: #17236b;
+    --hero-b: #2457d6;
+    --hero-fg: #ffffff;
+    --hero-muted: rgb(255 255 255 / 0.72);
+    --hero-line: rgb(255 255 255 / 0.22);
+    --hero-code: rgb(8 13 56 / 0.5);
+    --hero-str: #b6d4ff;
+    --hero-num: #ffd58a;
+
+    /* ui-sdk web components read these. */
+    --ui-background: var(--surface);
+    --ui-foreground: var(--fg);
+    --ui-muted: var(--lenso-fill-quaternary);
+    --ui-muted-foreground: var(--muted);
+    --ui-border: var(--line);
+    --ui-input: var(--lenso-label-tertiary);
+    --ui-primary: var(--tint);
+    --ui-primary-foreground: var(--on-accent);
+    --ui-destructive: var(--lenso-system-red);
+    --ui-ring: color-mix(in srgb, var(--tint) 30%, transparent);
+    --ui-ring-border: var(--tint);
+    --ui-radius: var(--r-ctl);
+    --ui-font-size: 0.9375rem;
+    --ui-font-sans: var(--font-body);
+    --ui-font-mono: var(--font-mono);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) { --hero-a: #111a52; --hero-b: #1f3fa3; }
+  }
+  :root[data-theme="dark"] { --hero-a: #111a52; --hero-b: #1f3fa3; }
+
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--fg);
+    font-family: var(--font-body);
+    font-size: 15px;
+    line-height: 1.55;
+  }
+  h1, h2, h3, p, ul, ol { margin: 0; }
+  ul, ol { padding: 0; list-style: none; }
+
+  .wrap {
+    max-width: 1080px;
+    margin-inline: auto;
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+  }
+
+  /* Brand card */
+  .hero { padding-top: 1rem; }
+  .hero-card {
+    background: linear-gradient(145deg, var(--hero-a) 0%, var(--hero-b) 100%);
+    color: var(--hero-fg);
+    border-radius: 28px;
+    padding: clamp(1.1rem, 4vw, 2.25rem);
+  }
+  .brand {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.25rem 1.5rem;
+    padding-bottom: 1rem;
+    border-bottom: 1px solid var(--hero-line);
+    margin-bottom: 2.25rem;
+  }
+  .brand b { font-weight: 700; font-size: 1rem; letter-spacing: 0.14em; }
+  .brand span {
+    color: var(--hero-muted);
+    font-size: 0.75rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+  .hero-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+    gap: 2rem;
+    align-items: center;
+  }
+  .eyebrow {
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--hero-str);
+    margin-bottom: 0.9rem;
+  }
+  h1 {
+    font-weight: 700;
+    font-size: clamp(2.1rem, 6.2vw, 3.7rem);
+    line-height: 1.04;
+    letter-spacing: -0.025em;
+    text-wrap: balance;
+  }
+  .sub { margin-top: 0.8rem; color: var(--hero-muted); font-size: 1.1rem; }
+  .stats { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-top: 1.75rem; }
+  .stat {
+    min-width: 6.25rem;
+    padding: 0.65rem 0.95rem;
+    border: 1px solid var(--hero-line);
+    border-radius: var(--r-tile);
+    background: rgb(255 255 255 / 0.08);
+  }
+  .stat b {
+    display: block;
+    font-size: 1.55rem;
+    line-height: 1.1;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+  .stat span { font-size: 0.75rem; color: var(--hero-muted); }
+  .stack { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 1.1rem; }
+  .stack li {
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    padding: 0.2rem 0.6rem;
+    border-radius: 999px;
+    background: rgb(255 255 255 / 0.14);
+  }
+
+  /* Course as an API response */
+  .resp {
+    background: var(--hero-code);
+    border: 1px solid var(--hero-line);
+    border-radius: var(--r-card);
+    min-width: 0;
+    overflow: hidden;
+  }
+  .resp-head {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0.25rem 1rem;
+    padding: 0.7rem 1rem;
+    border-bottom: 1px solid var(--hero-line);
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    color: var(--hero-muted);
+  }
+  .resp-head em { font-style: normal; color: var(--hero-num); }
+  .resp pre {
+    margin: 0;
+    padding: 1rem;
+    overflow-x: auto;
+    font-family: var(--font-mono);
+    font-size: 0.8rem;
+    line-height: 1.7;
+    color: var(--hero-fg);
+  }
+  .resp .k { color: var(--hero-muted); }
+  .resp .s { color: var(--hero-str); }
+  .resp .n { color: var(--hero-num); }
+
+  /* Sections */
+  .sec { padding-block: 2.5rem 0; }
+  .sec h2 { font-size: 1.6rem; font-weight: 700; letter-spacing: -0.015em; text-wrap: balance; }
+  .sec .lead { margin-top: 0.3rem; color: var(--muted); max-width: 62ch; }
+
+  /* Path */
+  .path {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 0.6rem;
+    margin-top: 1.1rem;
+  }
+  .path li {
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+    padding: 0.85rem 0.95rem;
+    background: var(--surface);
+    border-radius: var(--r-tile);
+    min-width: 0;
+  }
+  .pn { font-family: var(--font-mono); font-size: 0.75rem; font-weight: 500; color: var(--accent); }
+  .pt { font-weight: 600; font-size: 0.95rem; line-height: 1.25; overflow-wrap: anywhere; }
+
+  /* Tabs and ledger */
+  ui-tabs { display: block; margin-top: 1.25rem; }
+  ui-tabs-list { max-width: 100%; overflow-x: auto; }
+  ui-tabs-panel { display: block; padding-top: 1.1rem; }
+
+  .tools {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.6rem 0.75rem;
+    margin-bottom: 0.9rem;
+  }
+  .tools ui-input { flex: 1 1 15rem; max-width: 24rem; min-width: 0; }
+  .tools .count {
+    margin-inline-start: auto;
+    color: var(--muted);
+    font-size: 0.85rem;
+    font-variant-numeric: tabular-nums;
+  }
+  .btns { display: flex; gap: 0.5rem; }
+
+  ui-accordion {
+    display: block;
+    width: 100%;
+    max-width: none;
+    background: var(--surface);
+    border-radius: var(--r-card);
+    overflow: hidden;
+  }
+  ui-accordion-item { display: block; }
+  ui-accordion-item + ui-accordion-item { border-top: 1px solid var(--line); }
+  ui-accordion-header h3 { font: inherit; }
+  ui-accordion-trigger button { padding: 0.95rem 1.1rem; gap: 0.75rem; }
+  ui-accordion-trigger button:hover { background: var(--lenso-fill-quaternary); }
+  .t { display: flex; align-items: baseline; gap: 0.9rem; flex: 1; min-width: 0; }
+  .num { font-family: var(--font-mono); font-size: 0.8rem; font-weight: 500; color: var(--accent); }
+  .name { font-weight: 600; font-size: 1.05rem; line-height: 1.3; overflow-wrap: anywhere; }
+  .d {
+    margin-inline-start: auto;
+    flex: none;
+    font-size: 0.8rem;
+    font-weight: 400;
+    color: var(--muted);
+    white-space: nowrap;
+  }
+  ui-accordion-panel { padding: 0.1rem 1.1rem 1.1rem 3.3rem; }
+  .topics { columns: 2 17rem; column-gap: 2rem; }
+  .topics li { position: relative; break-inside: avoid; padding: 0.2rem 0 0.2rem 1rem; }
+  .topics li::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 0.85em;
+    width: 0.4rem;
+    height: 0.4rem;
+    border-radius: 1px;
+    background: var(--tint);
+  }
+  .lec { display: inline-block; margin-top: 0.8rem; padding: 0.4rem 0.9rem; border-radius: 999px; background: var(--tint); color: var(--on-accent); font-weight: 600; font-size: 0.85rem; text-decoration: none; }
+  .empty {
+    padding: 1.5rem 1rem;
+    border: 1px dashed var(--lenso-label-tertiary);
+    border-radius: var(--r-card);
+    color: var(--muted);
+    text-align: center;
+  }
+
+  /* Overview table */
+  .tbl { overflow-x: auto; background: var(--surface); border-radius: var(--r-card); }
+  table { width: 100%; border-collapse: collapse; min-width: 22rem; }
+  th, td { padding: 0.8rem 1.1rem; text-align: left; border-bottom: 1px solid var(--line); }
+  th {
+    font-size: 0.7rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--muted);
+    font-weight: 600;
+    background: var(--lenso-fill-quaternary);
+  }
+  tbody tr:last-child td { border-bottom: 0; }
+  .c-n { font-family: var(--font-mono); color: var(--accent); width: 4rem; }
+  .c-d { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; color: var(--muted); }
+  tfoot td { font-weight: 600; background: var(--accent-soft); border-bottom: 0; }
+
+  /* Footer */
+  footer { margin-top: 3rem; padding-block: 1.5rem 2.5rem; }
+  .foot {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+    gap: 1.25rem 2rem;
+    font-size: 0.85rem;
+    color: var(--muted);
+  }
+  .foot b {
+    display: block;
+    margin-bottom: 0.2rem;
+    font-size: 0.75rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--fg);
+  }
+  .foot a { color: var(--accent); }
+  .mono { font-family: var(--font-mono); }
+
+  /* Poster B: echo */
+  .pb-card { background: var(--tint); color: var(--on-accent); border-radius: 28px; padding: clamp(1.25rem, 4vw, 2.5rem); overflow: hidden; }
+  .pb-top { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0.25rem 1.5rem; }
+  .pb-top b { font-weight: 700; font-size: 1rem; letter-spacing: 0.14em; }
+  .pb-top span { font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase; opacity: 0.8; }
+  .pb-words { display: grid; margin: 1.25rem 0 0.5rem; font-size: clamp(4rem, 19vw, 12rem); font-weight: 800; letter-spacing: -0.06em; line-height: 0.8; user-select: none; }
+  .pb-words span { display: block; }
+  .pb-words .w1 { color: var(--on-accent); }
+  .pb-words .w2 { color: transparent; -webkit-text-stroke: 2px rgb(255 255 255 / 0.8); }
+  .pb-words .w3 { color: transparent; -webkit-text-stroke: 2px rgb(255 255 255 / 0.4); }
+  .pb-row { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 1.5rem 2.5rem; padding-top: 1.25rem; border-top: 1px solid rgb(255 255 255 / 0.35); margin-top: 1rem; }
+  .pb-row > div { min-width: 0; }
+  .hero-pb h1 { color: var(--on-accent); font-size: clamp(1.6rem, 4vw, 2.6rem); max-width: 20ch; }
+  .pb-sub { margin-top: 0.4rem; opacity: 0.85; }
+  .pb-stats { display: flex; gap: 1.75rem; margin: 0; }
+  .pb-stats dt { font-size: 0.72rem; letter-spacing: 0.1em; text-transform: uppercase; opacity: 0.8; }
+  .pb-stats dd { margin: 0.1rem 0 0; font-size: 1.7rem; font-weight: 700; line-height: 1.1; font-variant-numeric: tabular-nums; }
+
+  @media (max-width: 900px) {
+    .hero-grid { grid-template-columns: minmax(0, 1fr); gap: 1.75rem; }
+    .path { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @media (max-width: 560px) {
+    .hero-card { border-radius: 24px; }
+        .d { display: none; }
+    ui-accordion-panel { padding-left: 1.1rem; }
+    .tools .count { margin-inline-start: 0; width: 100%; }
+  }
+
+
+  :root { color-scheme: light; padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); }
+  [hidden] { display: none !important; }
+  img { max-width: 100%; }
+  :root {
+    --code-bg: #101842;
+    --code-fg: #e9edff;
+    --code-muted: #8f9ad0;
+    --code-kw: #c9a9ff;
+    --code-str: #8fe3b0;
+    --code-num: #ffcf8a;
+    --code-line: rgb(255 255 255 / 0.12);
+  }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --code-bg: #090e2e; } }
+  :root[data-theme="dark"] { --code-bg: #090e2e; }
+
+  .read { max-width: 780px; margin-inline: auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+  .hero-card { padding: clamp(1.1rem, 4vw, 2rem); }
+  .crumb { display: inline-block; margin-bottom: 1.5rem; color: var(--hero-fg); font-size: 0.9rem; text-decoration: none; opacity: 0.85; }
+  .crumb:hover { opacity: 1; text-decoration: underline; }
+  h1 { font-size: clamp(2rem, 6vw, 3.2rem); }
+  .meta { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 1.25rem; }
+  .meta li { font-family: var(--font-mono); font-size: 0.75rem; padding: 0.2rem 0.65rem; border-radius: 999px; background: rgb(255 255 255 / 0.14); }
+
+  .block { margin-top: 2rem; }
+  .block > h2, .part > h2 { font-size: 1.55rem; font-weight: 700; letter-spacing: -0.015em; text-wrap: balance; }
+  .block > p { margin-top: 0.3rem; color: var(--muted); }
+
+  /* Session plan timeline */
+  ui-timeline { display: block; margin-top: 1rem; background: var(--surface); border-radius: var(--r-card); padding: 1rem 1.1rem 0.4rem; }
+  ui-timeline-item { display: grid; grid-template-columns: 1.4rem minmax(0, 1fr); column-gap: 0.9rem; position: relative; padding-bottom: 0.85rem; }
+  ui-timeline-marker { grid-column: 1; grid-row: 1 / span 2; justify-self: center; align-self: start; margin-top: 0.4rem; width: 0.8rem; height: 0.8rem; border-radius: 50%; background: var(--tint); position: relative; z-index: 1; }
+  ui-timeline-item.pause ui-timeline-marker { background: var(--surface); box-shadow: inset 0 0 0 2px var(--lenso-label-tertiary); }
+  ui-timeline-connector { position: absolute; left: calc(0.7rem - 1px); top: 1.35rem; bottom: -0.1rem; width: 2px; background: var(--line); }
+  ui-timeline-item:last-child ui-timeline-connector { display: none; }
+  ui-timeline-title { grid-column: 2; grid-row: 1; display: block; font-weight: 600; line-height: 1.4; }
+  ui-timeline-time { grid-column: 2; grid-row: 2; display: block; font-family: var(--font-mono); font-size: 0.78rem; color: var(--muted); }
+
+  .toc { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: 0.5rem; margin-top: 1rem; }
+  .toc a { display: block; padding: 0.6rem 0.85rem; background: var(--surface); border-radius: var(--r-ctl); color: var(--fg); text-decoration: none; font-weight: 500; font-size: 0.92rem; }
+  .toc a:hover { background: var(--accent-soft); color: var(--accent); }
+  .toc a span { font-family: var(--font-mono); font-size: 0.72rem; color: var(--accent); margin-right: 0.5rem; }
+
+  /* Lecture body */
+  .part { margin-top: 3rem; scroll-margin-top: 1rem; }
+  .part > * + * { margin-top: 1rem; }
+  .part p, .part li { max-width: 68ch; }
+  .kicker { font-family: var(--font-mono); font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); }
+  .part h3 { font-size: 1.15rem; font-weight: 650; margin-top: 1.75rem; }
+  .part code, .note code, .next code { font-family: var(--font-mono); font-size: 0.86em; padding: 0.08em 0.38em; border-radius: 6px; background: var(--lenso-fill-tertiary); }
+  .plain { display: grid; gap: 0.45rem; padding-left: 1.2rem; list-style: square; }
+  .plain li::marker { color: var(--tint); }
+
+  .tbl { overflow-x: auto; background: var(--surface); border-radius: var(--r-tile); }
+  table { width: 100%; border-collapse: collapse; min-width: 20rem; font-size: 0.92rem; }
+  th, td { padding: 0.65rem 0.95rem; text-align: left; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { font-size: 0.7rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); font-weight: 600; background: var(--lenso-fill-quaternary); }
+  tbody tr:last-child td { border-bottom: 0; }
+
+  .note { background: var(--accent-soft); border-radius: var(--r-tile); padding: 0.85rem 1rem; }
+  .note b { font-family: var(--font-mono); font-size: 0.72rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); }
+  .note p { margin-top: 0.25rem; }
+
+  /* Code */
+  .code { margin-inline: 0; margin-bottom: 0; background: var(--code-bg); color: var(--code-fg); border-radius: var(--r-tile); overflow: hidden; }
+  .code figcaption { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; padding: 0.35rem 0.5rem 0.35rem 1rem; border-bottom: 1px solid var(--code-line); }
+  .fn { font-family: var(--font-mono); font-size: 0.75rem; color: var(--code-muted); }
+  .code figcaption button { font-size: 0.75rem; height: 1.8rem; padding-inline: 0.7rem; background: rgb(255 255 255 / 0.1); color: var(--code-fg); border: 0; border-radius: 8px; cursor: pointer; }
+  .code figcaption button:hover { background: rgb(255 255 255 / 0.18); }
+  .code pre { margin: 0; padding: 0.9rem 1rem; overflow-x: auto; font-family: var(--font-mono); font-size: 0.82rem; line-height: 1.65; tab-size: 2; }
+  .code code { font-family: inherit; background: none; padding: 0; font-size: inherit; color: inherit; }
+  .code .c { color: var(--code-muted); font-style: italic; }
+  .code .k { color: var(--code-kw); }
+  .code .s { color: var(--code-str); }
+  .code .n { color: var(--code-num); }
+  .out { border-top: 1px solid var(--code-line); background: rgb(0 0 0 / 0.22); }
+  .out .lbl { display: block; padding: 0.55rem 1rem 0; font-family: var(--font-mono); font-size: 0.68rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--code-muted); }
+  .out pre { padding-top: 0.3rem; color: #d7defa; }
+
+  /* Accordions (answers, solution) */
+  ui-accordion.plainacc { display: block; width: 100%; max-width: none; background: var(--surface); border-radius: var(--r-card); overflow: hidden; }
+  ui-accordion-item { display: block; }
+  ui-accordion-item + ui-accordion-item { border-top: 1px solid var(--line); }
+  ui-accordion-header h3 { font: inherit; margin: 0; }
+  ui-accordion-trigger button { padding: 0.9rem 1.1rem; gap: 0.75rem; }
+  ui-accordion-trigger button:hover { background: var(--lenso-fill-quaternary); }
+  .q { flex: 1; min-width: 0; font-weight: 600; line-height: 1.4; }
+  .qn { font-family: var(--font-mono); font-size: 0.78rem; color: var(--accent); margin-right: 0.7rem; }
+  ui-accordion-panel { padding: 0 1.1rem 1.1rem; }
+  ui-accordion-panel .code { margin-top: 0.25rem; }
+
+  .next { background: var(--surface); border-radius: var(--r-card); padding: 1.1rem 1.25rem; }
+  .next h3 { margin-top: 0; }
+  .next p { margin-top: 0.4rem; color: var(--muted); }
+
+  .pager { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.75rem; margin-top: 3rem; }
+  .pager a, .pager span { display: block; padding: 0.8rem 1.1rem; border-radius: var(--r-tile); background: var(--surface); color: var(--fg); text-decoration: none; font-weight: 600; }
+  .pager a:hover { background: var(--accent-soft); color: var(--accent); }
+  .pager small { display: block; color: var(--muted); font-weight: 400; font-size: 0.75rem; }
+  .pager .off { opacity: 0.55; }
+
+  footer { padding-block: 2rem 2.5rem; color: var(--muted); font-size: 0.85rem; }
+  @media (max-width: 560px) { .hero-card { border-radius: 24px; } }
+
+  .code .p { color: var(--code-muted); }
+  .part h4 { font-size: 1rem; font-weight: 650; margin-top: 1.25rem; }
+  .steps { counter-reset: st; display: grid; gap: 0.6rem; }
+  .steps li { counter-increment: st; position: relative; padding-left: 2.2rem; max-width: 68ch; }
+  .steps li::before { content: counter(st); position: absolute; left: 0; top: 0.1rem; width: 1.5rem; height: 1.5rem; border-radius: 6px; background: var(--accent-soft); color: var(--accent); font-family: var(--font-mono); font-size: 0.78rem; font-weight: 600; display: grid; place-items: center; }
+  .diagram { background: var(--surface); border-radius: var(--r-tile); padding: 1rem; overflow-x: auto; }
+  .diagram svg { display: block; min-width: 30rem; width: 100%; height: auto; }
+
+
+  :root { --font-bn: "Hind Siliguri", "Noto Sans Bengali", var(--lenso-font-body), system-ui, sans-serif; }
+  body { font-family: var(--font-bn); line-height: 1.7; }
+  h1, h2, h3, h4, .kicker, .pb-top, .pb-stats dt, .toc a { font-family: var(--font-bn); }
+  h2 { letter-spacing: 0; }
+  .pb-top a { color: inherit; text-decoration: none; font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase; opacity: 0.9; }
+  .pb-top a:hover { text-decoration: underline; }
+  .pb-top .lk { display: flex; gap: 1.25rem; }
+  :root { padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); }
+  [hidden] { display: none !important; }
+  body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 30; background: var(--bg); }
+  .hero-pb { padding-top: 1rem; }
+  .part h2 { font-size: 1.6rem; font-weight: 700; line-height: 1.35; text-wrap: balance; }
+  .kicker { letter-spacing: 0.04em; text-transform: none; font-size: 0.82rem; font-weight: 600; }
+  .block { margin-top: 2.5rem; }
+  .block h2 { font-size: 1.4rem; }
+  .overview { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: 0.75rem; margin-top: 1rem; }
+  .overview div { background: var(--surface); border-radius: var(--r-tile); padding: 0.9rem 1rem; }
+  .overview b { display: block; font-size: 0.8rem; color: var(--accent); font-weight: 600; }
+  .overview span { display: block; margin-top: 0.15rem; }
+  .toc { grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); }
+  .read { max-width: 860px; }
+  footer { margin-top: 3rem; padding-block: 1.5rem 2.5rem; color: var(--muted); font-size: 0.85rem; }
+  @media (max-width: 560px) { .pb-card { border-radius: 24px; } }
+
+</style>
+</head>
+<body>
+<header class="hero hero-pb">
+  <div class="wrap">
+    <div class="pb-card">
+      <div class="pb-top"><b>AVENQUOR TECHNOLOGIES</b><span class="lk"><a href="project-01-ui.html">Part 2 · UI</a><a href="class-01.html">Cheat sheet</a><a href="index.html">← All classes</a></span></div>
+      <div class="pb-words" aria-hidden="true"><span class="w1">LIVE</span><span class="w2">LIVE</span><span class="w3">LIVE</span></div>
+      <div class="pb-row">
+        <div>
+          <h1>Expense Tracker</h1>
+          <p class="pb-sub">Class 01 লাইভ প্রজেক্ট · সব JavaScript কনসেপ্ট একটা প্রোগ্রামে</p>
+        </div>
+        <dl class="pb-stats">
+          <div><dt>ধাপ</dt><dd>10</dd></div>
+          <div><dt>সময়</dt><dd>2h</dd></div>
+          <div><dt>Node</dt><dd>শুধু</dd></div>
+        </dl>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main class="read">
+  <section class="block">
+    <h2>প্রজেক্ট এক নজরে</h2>
+    <div class="overview"><div><b>কী বানাচ্ছি</b><span>একটা কমান্ড-লাইন খরচের হিসাব রাখার প্রোগ্রাম</span></div><div><b>কী লাগবে</b><span>শুধু Node.js। কোনো প্যাকেজ ইনস্টল না</span></div><div><b>সময়</b><span>২ ঘণ্টা, ১০ ধাপ আর শেষে একটা সম্পূর্ণ app.js</span></div><div><b>কীভাবে চালাবে</b><span>প্রতি ধাপে ফাইল তৈরি করে node ফাইল-নাম</span></div></div>
+  </section>
+
+  <section class="block">
+    <h2>ধাপগুলো</h2>
+    <nav class="toc" aria-label="ধাপ"><a href="#p1"><span>01</span>Variables আর data types</a><a href="#p2"><span>02</span>Operators আর conditions</a><a href="#p3"><span>03</span>Loops</a><a href="#p4"><span>04</span>Functions</a><a href="#p5"><span>05</span>Arrays আর array methods</a><a href="#p6"><span>06</span>Objects</a><a href="#p7"><span>07</span>ES6: destructuring, spread, template literal, Map/Set</a><a href="#p8"><span>08</span>JSON, Date আর ফাইল</a><a href="#p9"><span>09</span>Error handling</a><a href="#p10"><span>10</span>Async JavaScript</a><a href="#p11"><span>11</span>সব মিলিয়ে app.js</a><a href="#p12"><span>12</span>নিজে করো</a></nav>
+  </section>
+
+  <section id="p1" class="part"><p class="kicker">ধাপ ০১ · ১০ মিনিট</p><h2>Variables আর data types</h2><ul class="plain"><li><code>const</code> ডিফল্ট, বদলাতে হলে তবেই <code>let</code>। <code>var</code> ব্যবহার করব না।</li><li>string, number, boolean, <code>undefined</code>, <code>null</code>। <code>typeof</code> দিয়ে টাইপ দেখা যায়।</li><li>ছাত্রদের জিজ্ঞেস করো: <code>note</code> আর <code>receipt</code> এর পার্থক্য কী?</li></ul><figure class="code"><figcaption><span class="fn">01-variables.js</span><ui-button><button type="button" class="copy" aria-label="Copy code">Copy</button></ui-button></figcaption><pre><code class="js">// একটা খরচের রেকর্ড
+const title = &quot;চা ও সিঙ্গারা&quot;;
+let amount = 60;
+const isPaid = true;
+let note;               // কিছু দেওয়া হয়নি, তাই undefined
+const receipt = null;   // ইচ্ছা করে ফাঁকা রাখা
+
+console.log(title, amount, isPaid);
+console.log(typeof title, typeof amount, typeof isPaid);
+console.log(typeof note, typeof receipt);   // null এর typeof &quot;object&quot;, এটা পুরনো বাগ
+
+amount = amount + 20;   // let বদলানো যায়
+console.log(&quot;নতুন amount:&quot;, amount);
+
+try {
+  title = &quot;অন্য নাম&quot;;   // const বদলানো যায় না
+} catch (err) {
+  console.log(err.name + &quot;:&quot;, err.message);
+}</code></pre><div class="out"><span class="lbl">Output</span><pre>চা ও সিঙ্গারা 60 true
+string number boolean
+undefined object
+নতুন amount: 80
+TypeError: Assignment to constant variable.</pre></div></figure></section>
+<section id="p2" class="part"><p class="kicker">ধাপ ০২ · ১০ মিনিট</p><h2>Operators আর conditions</h2><ul class="plain"><li>সবসময় <code>===</code> ব্যবহার করো।</li><li><code>||</code> আর <code>??</code> এর পার্থক্য <code>0</code> দিয়ে দেখাও।</li><li><code>?.</code> না থাকলে <code>user.address.city</code> এ কী হতো, সেটা একবার চালিয়ে দেখাতে পারো।</li></ul><figure class="code"><figcaption><span class="fn">02-operators.js</span><ui-button><button type="button" class="copy" aria-label="Copy code">Copy</button></ui-button></figcaption><pre><code class="js">const budget = 500;
+const spent = 420;
+const left = budget - spent;
+console.log(&quot;বাকি:&quot;, left, &quot;| বেশি খরচ হয়েছে?&quot;, spent &gt; budget);
+
+// === আর == এর পার্থক্য
+console.log(spent === 420, spent == &quot;420&quot;, spent === &quot;420&quot;);
+
+// ternary
+const status = left &lt; 100 ? &quot;সাবধান!&quot; : &quot;ঠিক আছে&quot;;
+console.log(status);
+
+// ?. আর ??
+const user = { name: &quot;রাফি&quot; };
+console.log(user.address?.city ?? &quot;ঠিকানা নেই&quot;);
+console.log(0 || &quot;default&quot;, 0 ?? &quot;default&quot;);
+
+// if / else
+if (left &gt; 200) {
+  console.log(&quot;অনেক বাকি&quot;);
+} else if (left &gt; 50) {
+  console.log(&quot;মাঝামাঝি&quot;);
+} else {
+  console.log(&quot;প্রায় শেষ&quot;);
+}
+
+// switch
+const category = &quot;transport&quot;;
+switch (category) {
+  case &quot;food&quot;:
+    console.log(&quot;খাবার খাত&quot;);
+    break;
+  case &quot;transport&quot;:
+    console.log(&quot;যাতায়াত খাত&quot;);
+    break;
+  default:
+    console.log(&quot;অন্যান্য&quot;);
+}</code></pre><div class="out"><span class="lbl">Output</span><pre>বাকি: 80 | বেশি খরচ হয়েছে? false
+true true false
+সাবধান!
+ঠিকানা নেই
+default 0
+মাঝামাঝি
+যাতায়াত খাত</pre></div></figure></section>
+<section id="p3" class="part"><p class="kicker">ধাপ ০৩ · ১০ মিনিট</p><h2>Loops</h2><ul class="plain"><li>array ঘোরাতে <code>for...of</code> সবচেয়ে পরিষ্কার।</li><li><code>continue</code> একটা রাউন্ড বাদ দেয়, <code>break</code> পুরো লুপ থামায়।</li></ul><figure class="code"><figcaption><span class="fn">03-loops.js</span><ui-button><button type="button" class="copy" aria-label="Copy code">Copy</button></ui-button></figcaption><pre><code class="js">const prices = [60, 199, 40, 120];
+
+// classic for
+for (let i = 0; i &lt; prices.length; i++) {
+  console.log(i + 1, &quot;নম্বর খরচ:&quot;, prices[i]);
+}
+
+// for...of
+let total = 0;
+for (const p of prices) {
+  total += p;
+}
+console.log(&quot;মোট:&quot;, total);
+
+// while
+let rest = total;
+let rounds = 0;
+while (rest &gt;= 100) {
+  rest -= 100;
+  rounds++;
+}
+console.log(&quot;১০০ টাকা কাটা গেল&quot;, rounds, &quot;বার, বাকি&quot;, rest);
+
+// continue আর break
+for (const p of prices) {
+  if (p &lt; 50) continue;   // ছোট খরচ বাদ
+  if (p &gt; 150) break;     // বড় খরচে থামো
+  console.log(&quot;মাঝারি খরচ:&quot;, p);
+}</code></pre><div class="out"><span class="lbl">Output</span><pre>1 নম্বর খরচ: 60
+2 নম্বর খরচ: 199
+3 নম্বর খরচ: 40
+4 নম্বর খরচ: 120
+মোট: 419
+১০০ টাকা কাটা গেল 4 বার, বাকি 19
+মাঝারি খরচ: 60</pre></div></figure></section>
+<section id="p4" class="part"><p class="kicker">ধাপ ০৪ · ১৫ মিনিট</p><h2>Functions</h2><ul class="plain"><li>declaration, arrow, default parameter, rest parameter।</li><li>closure বোঝাতে <code>nextId()</code> তিনবার ডাকো, <code>id</code> কোথায় থাকে জিজ্ঞেস করো।</li><li>ফাংশনও একটা value, তাই অন্য ফাংশনে পাঠানো যায়। পরের ধাপে <code>map</code> এ এটাই কাজে লাগবে।</li></ul><figure class="code"><figcaption><span class="fn">04-functions.js</span><ui-button><button type="button" class="copy" aria-label="Copy code">Copy</button></ui-button></figcaption><pre><code class="js">// declaration
+function formatTaka(amount) {
+  return &quot;৳&quot; + amount.toLocaleString(&quot;en-US&quot;);
+}
+
+// arrow + default parameter
+const addTax = (amount, rate = 0.05) =&gt; amount + amount * rate;
+
+// rest parameter
+const sum = (...nums) =&gt; nums.reduce((s, n) =&gt; s + n, 0);
+
+// closure: নিজের আলাদা counter মনে রাখে
+function makeCounter() {
+  let id = 0;
+  return () =&gt; ++id;
+}
+const nextId = makeCounter();
+
+console.log(formatTaka(1500));
+console.log(addTax(100), addTax(100, 0.1));
+console.log(sum(60, 120, 30));
+console.log(nextId(), nextId(), nextId());
+
+// ফাংশনকে আর্গুমেন্ট হিসেবে পাঠানো
+const apply = (fn, value) =&gt; fn(value);
+console.log(apply(formatTaka, 2500));</code></pre><div class="out"><span class="lbl">Output</span><pre>৳1,500
+105 110
+210
+1 2 3
+৳2,500</pre></div></figure></section>
+<section id="p5" class="part"><p class="kicker">ধাপ ০৫ · ২০ মিনিট</p><h2>Arrays আর array methods</h2><ul class="plain"><li><code>map</code> বদলায়, <code>filter</code> বাছে, <code>reduce</code> জোড়ে। এই তিনটা সবচেয়ে বেশি লাগবে।</li><li><code>sort</code> মূল array বদলে দেয়, তাই <code>[...expenses]</code> দিয়ে কপি করে নিয়েছি।</li><li><code>[...new Set(...)]</code> দিয়ে ইউনিক মান বের করা যায়।</li></ul><figure class="code"><figcaption><span class="fn">05-arrays.js</span><ui-button><button type="button" class="copy" aria-label="Copy code">Copy</button></ui-button></figcaption><pre><code class="js">const expenses = [
+  { id: 1, title: &quot;চা ও সিঙ্গারা&quot;, amount: 60, category: &quot;food&quot; },
+  { id: 2, title: &quot;মোবাইল রিচার্জ&quot;, amount: 199, category: &quot;bills&quot; },
+  { id: 3, title: &quot;রিকশা ভাড়া&quot;, amount: 40, category: &quot;transport&quot; },
+  { id: 4, title: &quot;দুপুরের ভাত&quot;, amount: 120, category: &quot;food&quot; },
+];
+
+console.log(expenses.length, expenses[0].title);
+
+// map: নতুন array, একই দৈর্ঘ্য
+console.log(expenses.map((e) =&gt; e.title));
+
+// filter: শর্ত মিললে রাখো
+const foods = expenses.filter((e) =&gt; e.category === &quot;food&quot;);
+console.log(foods.map((e) =&gt; e.amount));
+
+// find, some, every
+console.log(expenses.find((e) =&gt; e.id === 3).title);
+console.log(expenses.some((e) =&gt; e.amount &gt; 150), expenses.every((e) =&gt; e.amount &gt; 50));
+
+// reduce: সব মিলিয়ে একটা মান
+const total = expenses.reduce((sum, e) =&gt; sum + e.amount, 0);
+console.log(&quot;মোট:&quot;, total);
+
+// sort: আগে কপি করো, তারপর সাজাও
+const sorted = [...expenses].sort((a, b) =&gt; b.amount - a.amount);
+console.log(sorted.map((e) =&gt; e.title + &quot; &quot; + e.amount));
+
+// push, includes, unique
+expenses.push({ id: 5, title: &quot;খাতা&quot;, amount: 85, category: &quot;study&quot; });
+console.log(expenses.length);
+const cats = [...new Set(expenses.map((e) =&gt; e.category))];
+console.log(cats, cats.includes(&quot;study&quot;));</code></pre><div class="out"><span class="lbl">Output</span><pre>4 চা ও সিঙ্গারা
+[ &#x27;চা ও সিঙ্গারা&#x27;, &#x27;মোবাইল রিচার্জ&#x27;, &#x27;রিকশা ভাড়া&#x27;, &#x27;দুপুরের ভাত&#x27; ]
+[ 60, 120 ]
+রিকশা ভাড়া
+true false
+মোট: 419
+[
+  &#x27;মোবাইল রিচার্জ 199&#x27;,
+  &#x27;দুপুরের ভাত 120&#x27;,
+  &#x27;চা ও সিঙ্গারা 60&#x27;,
+  &#x27;রিকশা ভাড়া 40&#x27;
+]
+5
+[ &#x27;food&#x27;, &#x27;bills&#x27;, &#x27;transport&#x27;, &#x27;study&#x27; ] true</pre></div></figure></section>
+<section id="p6" class="part"><p class="kicker">ধাপ ০৬ · ২০ মিনিট</p><h2>Objects</h2><ul class="plain"><li><code>Object.keys</code>, <code>values</code>, <code>entries</code> তিনটাই চালিয়ে দেখাও।</li><li>spread (<code>...</code>) দিয়ে কপি। <code>amount</code> বদলালেও মূল <code>e</code> বদলায়নি।</li><li><code>byCategory</code> হলো ডাটা গ্রুপ করার সবচেয়ে চেনা প্যাটার্ন। API লিখতে গেলে বারবার লাগবে।</li></ul><figure class="code"><figcaption><span class="fn">06-objects.js</span><ui-button><button type="button" class="copy" aria-label="Copy code">Copy</button></ui-button></figcaption><pre><code class="js">const { expenses } = require(&quot;./data.js&quot;);   // ধাপ ৫ এর দেওয়া ডাটা, আলাদা ফাইলে
+
+const e = expenses[0];
+console.log(e.title, e[&quot;amount&quot;]);
+
+console.log(Object.keys(e));
+console.log(Object.values(e));
+console.log(Object.entries(e));
+console.log(&quot;category&quot; in e, Object.hasOwn(e, &quot;tags&quot;));
+
+// কপি করে বদলানো (মূলটা অক্ষত)
+const discounted = { ...e, amount: e.amount - 10 };
+console.log(e.amount, discounted.amount);
+
+// ক্যাটাগরি অনুযায়ী মোট
+const byCategory = {};
+for (const { category, amount } of expenses) {
+  byCategory[category] = (byCategory[category] ?? 0) + amount;
+}
+console.log(byCategory);
+
+// object → array → object
+const doubled = Object.fromEntries(
+  Object.entries(byCategory).map(([cat, total]) =&gt; [cat, total * 2])
+);
+console.log(doubled);
+
+delete discounted.date;
+console.log(Object.keys(discounted).length);</code></pre><div class="out"><span class="lbl">Output</span><pre>চা ও সিঙ্গারা 60
+[ &#x27;id&#x27;, &#x27;title&#x27;, &#x27;amount&#x27;, &#x27;category&#x27;, &#x27;date&#x27; ]
+[ 1, &#x27;চা ও সিঙ্গারা&#x27;, 60, &#x27;food&#x27;, &#x27;2026-12-01&#x27; ]
+[
+  [ &#x27;id&#x27;, 1 ],
+  [ &#x27;title&#x27;, &#x27;চা ও সিঙ্গারা&#x27; ],
+  [ &#x27;amount&#x27;, 60 ],
+  [ &#x27;category&#x27;, &#x27;food&#x27; ],
+  [ &#x27;date&#x27;, &#x27;2026-12-01&#x27; ]
+]
+true false
+60 50
+{ food: 180, bills: 199, transport: 70, study: 85 }
+{ food: 360, bills: 398, transport: 140, study: 170 }
+4</pre></div></figure></section>
+<section id="p7" class="part"><p class="kicker">ধাপ ০৭ · ১৫ মিনিট</p><h2>ES6: destructuring, spread, template literal, Map/Set</h2><ul class="plain"><li>destructuring মানে object বা array থেকে সরাসরি নাম ধরে মান বের করা।</li><li><code>Map</code> দিয়ে আগের <code>byCategory</code> আবার করা গেল। কোনটা কখন ব্যবহার করব, সেটা ছাত্রদের জিজ্ঞেস করো।</li><li>template literal এ <code>${}</code> এর ভেতর যেকোনো expression চলে।</li></ul><figure class="code"><figcaption><span class="fn">07-es6.js</span><ui-button><button type="button" class="copy" aria-label="Copy code">Copy</button></ui-button></figcaption><pre><code class="js">const { expenses } = require(&quot;./data.js&quot;);
+
+// object destructuring + rename + default
+const { title, amount: price, note = &quot;কোনো নোট নেই&quot; } = expenses[1];
+console.log(title, price, note);
+
+// array destructuring আর rest
+const [first, second, ...others] = expenses;
+console.log(first.title, &quot;|&quot;, second.title, &quot;|&quot;, others.length);
+
+// parameter এ destructuring
+const label = ({ title, amount }) =&gt; `${title}: ৳${amount}`;
+console.log(label(expenses[2]));
+
+// spread দিয়ে নতুন array
+const withNew = [...expenses, { id: 7, title: &quot;পানি&quot;, amount: 20, category: &quot;food&quot;, date: &quot;2026-12-05&quot; }];
+console.log(expenses.length, withNew.length);
+
+// swap
+let a = 1, b = 2;
+[a, b] = [b, a];
+console.log(a, b);
+
+// Map আর Set
+const totals = new Map();
+for (const { category, amount } of expenses) {
+  totals.set(category, (totals.get(category) ?? 0) + amount);
+}
+console.log(totals);
+console.log([...totals.keys()]);
+
+// template literal, একাধিক লাইন
+console.log(`মোট ${expenses.length} টি খরচ
+প্রথমটা: ${expenses[0].title}`);</code></pre><div class="out"><span class="lbl">Output</span><pre>মোবাইল রিচার্জ 199 কোনো নোট নেই
+চা ও সিঙ্গারা | মোবাইল রিচার্জ | 4
+রিকশা ভাড়া: ৳40
+6 7
+2 1
+Map(4) {
+  &#x27;food&#x27; =&gt; 180,
+  &#x27;bills&#x27; =&gt; 199,
+  &#x27;transport&#x27; =&gt; 70,
+  &#x27;study&#x27; =&gt; 85
+}
+[ &#x27;food&#x27;, &#x27;bills&#x27;, &#x27;transport&#x27;, &#x27;study&#x27; ]
+মোট 6 টি খরচ
+প্রথমটা: চা ও সিঙ্গারা</pre></div></figure></section>
+<section id="p8" class="part"><p class="kicker">ধাপ ০৮ · ১০ মিনিট</p><h2>JSON, Date আর ফাইল</h2><ul class="plain"><li><code>stringify</code> object কে text বানায়, <code>parse</code> আবার object।</li><li><code>undefined</code> আর function JSON এ থাকে না।</li><li>এই <code>fs</code> মডিউল Node এর। ব্রাউজারে এটা থাকে না, এটাই ব্যাকএন্ড শুরুর ইঙ্গিত।</li></ul><figure class="code"><figcaption><span class="fn">08-json-date.js</span><ui-button><button type="button" class="copy" aria-label="Copy code">Copy</button></ui-button></figcaption><pre><code class="js">const fs = require(&quot;fs&quot;);
+const { expenses } = require(&quot;./data.js&quot;);
+
+// object → JSON text
+const text = JSON.stringify(expenses.slice(0, 2), null, 2);
+console.log(text);
+
+// ফাইলে সেভ, তারপর লোড
+fs.writeFileSync(&quot;expenses.json&quot;, JSON.stringify(expenses));
+const loaded = JSON.parse(fs.readFileSync(&quot;expenses.json&quot;, &quot;utf8&quot;));
+console.log(&quot;লোড হলো:&quot;, loaded.length, &quot;টি&quot;);
+
+// JSON এ কী হারায়
+console.log(JSON.stringify({ a: 1, b: undefined, c: () =&gt; 1 }));
+
+// Date
+const d = new Date(&quot;2026-12-05&quot;);
+console.log(d.toISOString().slice(0, 10), d.getFullYear(), d.getMonth() + 1, d.getDate());
+const days = (new Date(&quot;2026-12-31&quot;) - new Date(&quot;2026-12-05&quot;)) / 86400000;
+console.log(&quot;বছর শেষ হতে বাকি&quot;, days, &quot;দিন&quot;);
+
+// তারিখ অনুযায়ী ফিল্টার
+const day2 = loaded.filter((e) =&gt; e.date === &quot;2026-12-02&quot;);
+console.log(day2.map((e) =&gt; e.title));</code></pre><div class="out"><span class="lbl">Output</span><pre>[
+  {
+    &quot;id&quot;: 1,
+    &quot;title&quot;: &quot;চা ও সিঙ্গারা&quot;,
+    &quot;amount&quot;: 60,
+    &quot;category&quot;: &quot;food&quot;,
+    &quot;date&quot;: &quot;2026-12-01&quot;
+  },
+  {
+    &quot;id&quot;: 2,
+    &quot;title&quot;: &quot;মোবাইল রিচার্জ&quot;,
+    &quot;amount&quot;: 199,
+    &quot;category&quot;: &quot;bills&quot;,
+    &quot;date&quot;: &quot;2026-12-01&quot;
+  }
+]
+লোড হলো: 6 টি
+{&quot;a&quot;:1}
+2026-12-05 2026 12 5
+বছর শেষ হতে বাকি 26 দিন
+[ &#x27;রিকশা ভাড়া&#x27;, &#x27;দুপুরের ভাত&#x27; ]</pre></div></figure></section>
+<section id="p9" class="part"><p class="kicker">ধাপ ০৯ · ১০ মিনিট</p><h2>Error handling</h2><ul class="plain"><li><code>throw</code> দিয়ে নিজের error তোলা, <code>try/catch</code> দিয়ে ধরা।</li><li><code>finally</code> সবসময় চলে, ভুল হোক বা না হোক।</li><li>ব্যাকএন্ডে ইউজারের ইনপুট কখনও বিশ্বাস করা যায় না। এই ভ্যালিডেশন Class 04 এ আবার আসবে।</li></ul><figure class="code"><figcaption><span class="fn">09-errors.js</span><ui-button><button type="button" class="copy" aria-label="Copy code">Copy</button></ui-button></figcaption><pre><code class="js">function addExpense(list, title, amount) {
+  if (typeof title !== &quot;string&quot; || title.trim() === &quot;&quot;) {
+    throw new Error(&quot;শিরোনাম লাগবে&quot;);
+  }
+  if (!Number.isFinite(amount) || amount &lt;= 0) {
+    throw new RangeError(&quot;amount অবশ্যই ০ এর বেশি সংখ্যা হতে হবে&quot;);
+  }
+  return [...list, { title: title.trim(), amount }];
+}
+
+let list = [];
+const tests = [
+  [&quot;চা&quot;, 20],
+  [&quot;&quot;, 50],
+  [&quot;রিকশা&quot;, -5],
+  [&quot;বাস&quot;, &quot;abc&quot;],
+];
+
+for (const [title, amount] of tests) {
+  try {
+    list = addExpense(list, title, amount);
+    console.log(&quot;যোগ হলো:&quot;, title);
+  } catch (err) {
+    console.log(err.name + &quot;:&quot;, err.message);
+  } finally {
+    console.log(&quot;   চেক শেষ&quot;);
+  }
+}
+console.log(list);
+
+// খারাপ JSON
+try {
+  JSON.parse(&quot;{ভুল&quot;);
+} catch (err) {
+  console.log(&quot;JSON ভুল:&quot;, err.name);
+}</code></pre><div class="out"><span class="lbl">Output</span><pre>যোগ হলো: চা
+   চেক শেষ
+Error: শিরোনাম লাগবে
+   চেক শেষ
+RangeError: amount অবশ্যই ০ এর বেশি সংখ্যা হতে হবে
+   চেক শেষ
+RangeError: amount অবশ্যই ০ এর বেশি সংখ্যা হতে হবে
+   চেক শেষ
+[ { title: &#x27;চা&#x27;, amount: 20 } ]
+JSON ভুল: SyntaxError</pre></div></figure></section>
+<section id="p10" class="part"><p class="kicker">ধাপ ১০ · ১০ মিনিট</p><h2>Async JavaScript</h2><ul class="plain"><li>১, ২, ৩ এর ক্রম দেখাও। JavaScript অপেক্ষা না করে পরের লাইনে চলে যায়।</li><li><code>await</code> শুধু <code>async</code> ফাংশনের ভেতরে চলে।</li><li>বিস্তারিত Class 03 এ। আজ শুধু ছবিটা বোঝানো যথেষ্ট।</li></ul><figure class="code"><figcaption><span class="fn">10-async.js</span><ui-button><button type="button" class="copy" aria-label="Copy code">Copy</button></ui-button></figcaption><pre><code class="js">const sleep = (ms) =&gt; new Promise((resolve) =&gt; setTimeout(resolve, ms));
+
+// callback
+console.log(&quot;১. শুরু&quot;);
+setTimeout(() =&gt; console.log(&quot;৩. setTimeout শেষ&quot;), 100);
+console.log(&quot;২. এটা আগে ছাপা হবে&quot;);
+
+// Promise
+function loadExpenses() {
+  return new Promise((resolve, reject) =&gt; {
+    setTimeout(() =&gt; resolve([{ title: &quot;চা&quot;, amount: 20 }]), 200);
+  });
+}
+loadExpenses().then((list) =&gt; console.log(&quot;৪. then:&quot;, list.length, &quot;টি&quot;));
+
+// async / await
+async function main() {
+  await sleep(300);
+  const list = await loadExpenses();
+  console.log(&quot;৫. await:&quot;, list[0].title);
+
+  // একসাথে চালানো
+  const [a, b] = await Promise.all([loadExpenses(), loadExpenses()]);
+  console.log(&quot;৬. Promise.all:&quot;, a.length + b.length);
+
+  try {
+    await Promise.reject(new Error(&quot;সার্ভার নেই&quot;));
+  } catch (err) {
+    console.log(&quot;৭. ধরা পড়ল:&quot;, err.message);
+  }
+}
+main();</code></pre><div class="out"><span class="lbl">Output</span><pre>১. শুরু
+২. এটা আগে ছাপা হবে
+৩. setTimeout শেষ
+৪. then: 1 টি
+৫. await: চা
+৬. Promise.all: 2
+৭. ধরা পড়ল: সার্ভার নেই</pre></div></figure></section>
+<section id="p11" class="part"><p class="kicker">শেষ · ১৫ মিনিট</p><h2>সব মিলিয়ে app.js</h2><p>আগের ১০ ধাপের সবকিছু এখানে একসাথে। ছাত্রদের বলো, কোন লাইনে কোন ধাপ আছে খুঁজে বের করতে।</p><div class="tbl"><table><thead><tr><th>লাইন বা অংশ</th><th>যে ধাপ থেকে</th></tr></thead><tbody><tr><td><code>const</code>, <code>typeof</code>, string/number</td><td>ধাপ ০১</td></tr><tr><td><code>??</code>, <code>if</code>, <code>===</code></td><td>ধাপ ০২</td></tr><tr><td><code>for...of</code></td><td>ধাপ ০৩</td></tr><tr><td><code>formatTaka</code>, <code>sum</code>, default parameter</td><td>ধাপ ০৪</td></tr><tr><td><code>reduce</code>, <code>sort</code>, <code>Math.max</code></td><td>ধাপ ০৫</td></tr><tr><td><code>Object.entries</code>, spread, <code>byCategory</code></td><td>ধাপ ০৬</td></tr><tr><td>destructuring, template literal</td><td>ধাপ ০৭</td></tr><tr><td><code>JSON</code>, <code>fs</code></td><td>ধাপ ০৮</td></tr><tr><td><code>throw</code>, <code>try/catch</code></td><td>ধাপ ০৯</td></tr><tr><td><code>async/await</code>, <code>Promise</code></td><td>ধাপ ১০</td></tr></tbody></table></div><figure class="code"><figcaption><span class="fn">app.js</span><ui-button><button type="button" class="copy" aria-label="Copy code">Copy</button></ui-button></figcaption><pre><code class="js">const fs = require(&quot;fs&quot;);
+const FILE = &quot;expenses.json&quot;;
+
+const seed = [
+  { id: 1, title: &quot;চা ও সিঙ্গারা&quot;, amount: 60, category: &quot;food&quot; },
+  { id: 2, title: &quot;মোবাইল রিচার্জ&quot;, amount: 199, category: &quot;bills&quot; },
+  { id: 3, title: &quot;রিকশা ভাড়া&quot;, amount: 40, category: &quot;transport&quot; },
+  { id: 4, title: &quot;দুপুরের ভাত&quot;, amount: 120, category: &quot;food&quot; },
+  { id: 5, title: &quot;খাতা ও কলম&quot;, amount: 85, category: &quot;study&quot; },
+];
+
+// ---- ছোট ফাংশন ----
+const formatTaka = (n) =&gt; &quot;৳&quot; + n.toLocaleString(&quot;en-US&quot;);
+const sum = (list) =&gt; list.reduce((s, e) =&gt; s + e.amount, 0);
+const byCategory = (list) =&gt;
+  list.reduce((acc, { category, amount }) =&gt; ({ ...acc, [category]: (acc[category] ?? 0) + amount }), {});
+
+function addExpense(list, title, amount, category = &quot;other&quot;) {
+  if (typeof title !== &quot;string&quot; || title.trim() === &quot;&quot;) throw new Error(&quot;শিরোনাম লাগবে&quot;);
+  if (!Number.isFinite(amount) || amount &lt;= 0) throw new RangeError(&quot;amount ০ এর বেশি সংখ্যা হতে হবে&quot;);
+  const id = Math.max(0, ...list.map((e) =&gt; e.id)) + 1;
+  return [...list, { id, title: title.trim(), amount, category }];
+}
+
+// ---- ফাইল ----
+const save = (list) =&gt; fs.writeFileSync(FILE, JSON.stringify(list, null, 2));
+const sleep = (ms) =&gt; new Promise((r) =&gt; setTimeout(r, ms));
+async function load() {
+  await sleep(300); // ফেক &quot;সার্ভার ডিলে&quot;
+  try {
+    return JSON.parse(fs.readFileSync(FILE, &quot;utf8&quot;));
+  } catch {
+    return [];
+  }
+}
+
+// ---- মূল প্রোগ্রাম ----
+async function main() {
+  save(seed);
+  let list = await load();
+  console.log(&quot;লোড হলো:&quot;, list.length, &quot;টি খরচ&quot;);
+
+  list = addExpense(list, &quot;বাস ভাড়া&quot;, 30, &quot;transport&quot;);
+  try {
+    list = addExpense(list, &quot;&quot;, -5);
+  } catch (err) {
+    console.log(&quot;ভুল ইনপুট:&quot;, err.message);
+  }
+
+  for (const { id, title, amount } of list) {
+    console.log(String(id).padStart(2, &quot;0&quot;), title.padEnd(16), formatTaka(amount));
+  }
+  console.log(&quot;মোট:&quot;, formatTaka(sum(list)));
+
+  const sorted = Object.entries(byCategory(list)).sort((a, b) =&gt; b[1] - a[1]);
+  for (const [cat, total] of sorted) {
+    console.log(cat.padEnd(10), formatTaka(total));
+  }
+
+  const biggest = list.reduce((m, e) =&gt; (e.amount &gt; m.amount ? e : m));
+  console.log(&quot;সবচেয়ে বড় খরচ:&quot;, biggest.title, formatTaka(biggest.amount));
+  save(list);
+}
+
+main();</code></pre><div class="out"><span class="lbl">Output</span><pre>লোড হলো: 5 টি খরচ
+ভুল ইনপুট: শিরোনাম লাগবে
+01 চা ও সিঙ্গারা    ৳60
+02 মোবাইল রিচার্জ   ৳199
+03 রিকশা ভাড়া      ৳40
+04 দুপুরের ভাত      ৳120
+05 খাতা ও কলম       ৳85
+06 বাস ভাড়া        ৳30
+মোট: ৳534
+bills      ৳199
+food       ৳180
+study      ৳85
+transport  ৳70
+সবচেয়ে বড় খরচ: মোবাইল রিচার্জ ৳199</pre></div></figure></section>
+<section id="p12" class="part"><p class="kicker">বাড়ির কাজ</p><h2>নিজে করো</h2><ul class="plain"><li><b>এক্সারসাইজ ১:</b> <code>removeExpense(list, id)</code> লেখো, যে আইডি দিলে ওই খরচ বাদ দিয়ে নতুন array ফেরত দেয়। <code>filter</code> ব্যবহার করবে।</li><li><b>এক্সারসাইজ ২:</b> <code>averagePerDay(list)</code> লেখো। প্রতিটা খরচে <code>date</code> আছে, ইউনিক দিন গুনে মোটকে ভাগ করবে। <code>Set</code> লাগবে।</li><li><b>এক্সারসাইজ ৩:</b> বাজেট ৫০০ ধরে, যেই ক্যাটাগরিতে বাজেটের ৩০% এর বেশি খরচ হয়েছে সেগুলোর নাম প্রিন্ট করো।</li></ul><aside class="note"><b>ইঙ্গিত</b><p>তিনটাই <code>app.js</code> এর কোনো না কোনো ফাংশনের ওপর দাঁড়িয়ে আছে। আগে ছোট ফাংশন লেখো, তারপর <code>main()</code> এ ডাকো।</p></aside></section>
+
+  <nav class="pager" aria-label="Navigation"><a href="class-01.html"><small>দেখো</small>JavaScript Cheat Sheet</a><a href="project-01-ui.html"><small>পরের পার্ট</small>UI Expense Tracker</a></nav>
+</main>
+
+<footer>
+  <div class="read">Avenquor Technologies · AERP Internship Program 2026 · সব আউটপুট Node.js এ আসলে চালিয়ে নেওয়া</div>
+</footer>
+
+<script type="module" src="https://cdn.jsdelivr.net/npm/@ui-sdk/web@0.1.0-beta.17/browser/web.js"></script>
+<script>
+(function () {
+  function esc(s) { return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
+  var RE = /(\/\/[^\n]*)|(`(?:[^`\\]|\\.)*`|"(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*')|\b(const|let|var|function|return|if|else|for|while|of|in|new|continue|break|typeof|delete|null|undefined|true|false|async|await|class|extends|import|export|default|throw|try|catch|finally|this|require|from|switch|case)\b|\b(\d+(?:\.\d+)?)\b/g;
+  document.querySelectorAll("code.js").forEach(function (el) {
+    var src = el.textContent, out = "", last = 0, m;
+    RE.lastIndex = 0;
+    while ((m = RE.exec(src))) {
+      out += esc(src.slice(last, m.index));
+      var cls = m[1] ? "c" : m[2] ? "s" : m[3] ? "k" : "n";
+      out += '<span class="' + cls + '">' + esc(m[0]) + "</span>";
+      last = m.index + m[0].length;
+    }
+    el.innerHTML = out + esc(src.slice(last));
+  });
+
+  document.querySelectorAll("button.copy").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      var pre = btn.closest("figure").querySelector("code");
+      var text = pre.textContent;
+      function done(ok) {
+        btn.textContent = ok ? "Copied" : "Select and copy";
+        setTimeout(function () { btn.textContent = "Copy"; }, 1600);
+      }
+      try {
+        navigator.clipboard.writeText(text).then(function () { done(true); }, function () { fallback(); });
+      } catch (err) { fallback(); }
+      function fallback() {
+        try {
+          var r = document.createRange(); r.selectNodeContents(pre);
+          var s = window.getSelection(); s.removeAllRanges(); s.addRange(r);
+        } catch (err) {}
+        done(false);
+      }
+    });
+  });
+})();
+</script>
+</body>
+</html>

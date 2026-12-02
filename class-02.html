@@ -1,0 +1,500 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="claude:viewport-fit-sides" content="cover">
+<title>Node.js Cheat Sheet</title>
+<link rel="stylesheet" href="lenso.css">
+<link rel="stylesheet" href="web.css">
+<style>
+
+  /* Layout: Lenso grouped-list page. A rounded brand card up top, a 10-step path, then the class ledger built from ui-sdk web components. */
+  :root {
+    /* Page tokens, all drawn from the Lenso theme (lenso.css), so light and dark follow it. */
+    --bg: var(--lenso-background-grouped-primary);
+    --surface: var(--lenso-background-grouped-secondary);
+    --fg: var(--lenso-label-primary);
+    --muted: var(--lenso-label-secondary);
+    --line: var(--lenso-separator);
+    --tint: var(--lenso-tint);
+    --accent: var(--lenso-tint-text);
+    --accent-soft: color-mix(in srgb, var(--lenso-tint) 12%, var(--surface));
+    --on-accent: var(--lenso-label-on-tint);
+    --r-card: 20px;
+    --r-tile: 16px;
+    --r-ctl: 12px;
+
+    --font-body: var(--lenso-font-body);
+    --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+
+    /* Brand card: Avenquor navy to blue, white text in both themes. */
+    --hero-a: #17236b;
+    --hero-b: #2457d6;
+    --hero-fg: #ffffff;
+    --hero-muted: rgb(255 255 255 / 0.72);
+    --hero-line: rgb(255 255 255 / 0.22);
+    --hero-code: rgb(8 13 56 / 0.5);
+    --hero-str: #b6d4ff;
+    --hero-num: #ffd58a;
+
+    /* ui-sdk web components read these. */
+    --ui-background: var(--surface);
+    --ui-foreground: var(--fg);
+    --ui-muted: var(--lenso-fill-quaternary);
+    --ui-muted-foreground: var(--muted);
+    --ui-border: var(--line);
+    --ui-input: var(--lenso-label-tertiary);
+    --ui-primary: var(--tint);
+    --ui-primary-foreground: var(--on-accent);
+    --ui-destructive: var(--lenso-system-red);
+    --ui-ring: color-mix(in srgb, var(--tint) 30%, transparent);
+    --ui-ring-border: var(--tint);
+    --ui-radius: var(--r-ctl);
+    --ui-font-size: 0.9375rem;
+    --ui-font-sans: var(--font-body);
+    --ui-font-mono: var(--font-mono);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) { --hero-a: #111a52; --hero-b: #1f3fa3; }
+  }
+  :root[data-theme="dark"] { --hero-a: #111a52; --hero-b: #1f3fa3; }
+
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--fg);
+    font-family: var(--font-body);
+    font-size: 15px;
+    line-height: 1.55;
+  }
+  h1, h2, h3, p, ul, ol { margin: 0; }
+  ul, ol { padding: 0; list-style: none; }
+
+  .wrap {
+    max-width: 1080px;
+    margin-inline: auto;
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+  }
+
+  /* Brand card */
+  .hero { padding-top: 1rem; }
+  .hero-card {
+    background: linear-gradient(145deg, var(--hero-a) 0%, var(--hero-b) 100%);
+    color: var(--hero-fg);
+    border-radius: 28px;
+    padding: clamp(1.1rem, 4vw, 2.25rem);
+  }
+  .brand {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.25rem 1.5rem;
+    padding-bottom: 1rem;
+    border-bottom: 1px solid var(--hero-line);
+    margin-bottom: 2.25rem;
+  }
+  .brand b { font-weight: 700; font-size: 1rem; letter-spacing: 0.14em; }
+  .brand span {
+    color: var(--hero-muted);
+    font-size: 0.75rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+  .hero-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+    gap: 2rem;
+    align-items: center;
+  }
+  .eyebrow {
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--hero-str);
+    margin-bottom: 0.9rem;
+  }
+  h1 {
+    font-weight: 700;
+    font-size: clamp(2.1rem, 6.2vw, 3.7rem);
+    line-height: 1.04;
+    letter-spacing: -0.025em;
+    text-wrap: balance;
+  }
+  .sub { margin-top: 0.8rem; color: var(--hero-muted); font-size: 1.1rem; }
+  .stats { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-top: 1.75rem; }
+  .stat {
+    min-width: 6.25rem;
+    padding: 0.65rem 0.95rem;
+    border: 1px solid var(--hero-line);
+    border-radius: var(--r-tile);
+    background: rgb(255 255 255 / 0.08);
+  }
+  .stat b {
+    display: block;
+    font-size: 1.55rem;
+    line-height: 1.1;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+  .stat span { font-size: 0.75rem; color: var(--hero-muted); }
+  .stack { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 1.1rem; }
+  .stack li {
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    padding: 0.2rem 0.6rem;
+    border-radius: 999px;
+    background: rgb(255 255 255 / 0.14);
+  }
+
+  /* Course as an API response */
+  .resp {
+    background: var(--hero-code);
+    border: 1px solid var(--hero-line);
+    border-radius: var(--r-card);
+    min-width: 0;
+    overflow: hidden;
+  }
+  .resp-head {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0.25rem 1rem;
+    padding: 0.7rem 1rem;
+    border-bottom: 1px solid var(--hero-line);
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    color: var(--hero-muted);
+  }
+  .resp-head em { font-style: normal; color: var(--hero-num); }
+  .resp pre {
+    margin: 0;
+    padding: 1rem;
+    overflow-x: auto;
+    font-family: var(--font-mono);
+    font-size: 0.8rem;
+    line-height: 1.7;
+    color: var(--hero-fg);
+  }
+  .resp .k { color: var(--hero-muted); }
+  .resp .s { color: var(--hero-str); }
+  .resp .n { color: var(--hero-num); }
+
+  /* Sections */
+  .sec { padding-block: 2.5rem 0; }
+  .sec h2 { font-size: 1.6rem; font-weight: 700; letter-spacing: -0.015em; text-wrap: balance; }
+  .sec .lead { margin-top: 0.3rem; color: var(--muted); max-width: 62ch; }
+
+  /* Path */
+  .path {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 0.6rem;
+    margin-top: 1.1rem;
+  }
+  .path li {
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+    padding: 0.85rem 0.95rem;
+    background: var(--surface);
+    border-radius: var(--r-tile);
+    min-width: 0;
+  }
+  .pn { font-family: var(--font-mono); font-size: 0.75rem; font-weight: 500; color: var(--accent); }
+  .pt { font-weight: 600; font-size: 0.95rem; line-height: 1.25; overflow-wrap: anywhere; }
+
+  /* Tabs and ledger */
+  ui-tabs { display: block; margin-top: 1.25rem; }
+  ui-tabs-list { max-width: 100%; overflow-x: auto; }
+  ui-tabs-panel { display: block; padding-top: 1.1rem; }
+
+  .tools {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.6rem 0.75rem;
+    margin-bottom: 0.9rem;
+  }
+  .tools ui-input { flex: 1 1 15rem; max-width: 24rem; min-width: 0; }
+  .tools .count {
+    margin-inline-start: auto;
+    color: var(--muted);
+    font-size: 0.85rem;
+    font-variant-numeric: tabular-nums;
+  }
+  .btns { display: flex; gap: 0.5rem; }
+
+  ui-accordion {
+    display: block;
+    width: 100%;
+    max-width: none;
+    background: var(--surface);
+    border-radius: var(--r-card);
+    overflow: hidden;
+  }
+  ui-accordion-item { display: block; }
+  ui-accordion-item + ui-accordion-item { border-top: 1px solid var(--line); }
+  ui-accordion-header h3 { font: inherit; }
+  ui-accordion-trigger button { padding: 0.95rem 1.1rem; gap: 0.75rem; }
+  ui-accordion-trigger button:hover { background: var(--lenso-fill-quaternary); }
+  .t { display: flex; align-items: baseline; gap: 0.9rem; flex: 1; min-width: 0; }
+  .num { font-family: var(--font-mono); font-size: 0.8rem; font-weight: 500; color: var(--accent); }
+  .name { font-weight: 600; font-size: 1.05rem; line-height: 1.3; overflow-wrap: anywhere; }
+  .d {
+    margin-inline-start: auto;
+    flex: none;
+    font-size: 0.8rem;
+    font-weight: 400;
+    color: var(--muted);
+    white-space: nowrap;
+  }
+  ui-accordion-panel { padding: 0.1rem 1.1rem 1.1rem 3.3rem; }
+  .topics { columns: 2 17rem; column-gap: 2rem; }
+  .topics li { position: relative; break-inside: avoid; padding: 0.2rem 0 0.2rem 1rem; }
+  .topics li::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 0.85em;
+    width: 0.4rem;
+    height: 0.4rem;
+    border-radius: 1px;
+    background: var(--tint);
+  }
+  .lec { display: inline-block; margin-top: 0.8rem; padding: 0.4rem 0.9rem; border-radius: 999px; background: var(--tint); color: var(--on-accent); font-weight: 600; font-size: 0.85rem; text-decoration: none; }
+  .empty {
+    padding: 1.5rem 1rem;
+    border: 1px dashed var(--lenso-label-tertiary);
+    border-radius: var(--r-card);
+    color: var(--muted);
+    text-align: center;
+  }
+
+  /* Overview table */
+  .tbl { overflow-x: auto; background: var(--surface); border-radius: var(--r-card); }
+  table { width: 100%; border-collapse: collapse; min-width: 22rem; }
+  th, td { padding: 0.8rem 1.1rem; text-align: left; border-bottom: 1px solid var(--line); }
+  th {
+    font-size: 0.7rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--muted);
+    font-weight: 600;
+    background: var(--lenso-fill-quaternary);
+  }
+  tbody tr:last-child td { border-bottom: 0; }
+  .c-n { font-family: var(--font-mono); color: var(--accent); width: 4rem; }
+  .c-d { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; color: var(--muted); }
+  tfoot td { font-weight: 600; background: var(--accent-soft); border-bottom: 0; }
+
+  /* Footer */
+  footer { margin-top: 3rem; padding-block: 1.5rem 2.5rem; }
+  .foot {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+    gap: 1.25rem 2rem;
+    font-size: 0.85rem;
+    color: var(--muted);
+  }
+  .foot b {
+    display: block;
+    margin-bottom: 0.2rem;
+    font-size: 0.75rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--fg);
+  }
+  .foot a { color: var(--accent); }
+  .mono { font-family: var(--font-mono); }
+
+  /* Poster B: echo */
+  .pb-card { background: var(--tint); color: var(--on-accent); border-radius: 28px; padding: clamp(1.25rem, 4vw, 2.5rem); overflow: hidden; }
+  .pb-top { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0.25rem 1.5rem; }
+  .pb-top b { font-weight: 700; font-size: 1rem; letter-spacing: 0.14em; }
+  .pb-top span { font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase; opacity: 0.8; }
+  .pb-words { display: grid; margin: 1.25rem 0 0.5rem; font-size: clamp(4rem, 19vw, 12rem); font-weight: 800; letter-spacing: -0.06em; line-height: 0.8; user-select: none; }
+  .pb-words span { display: block; }
+  .pb-words .w1 { color: var(--on-accent); }
+  .pb-words .w2 { color: transparent; -webkit-text-stroke: 2px rgb(255 255 255 / 0.8); }
+  .pb-words .w3 { color: transparent; -webkit-text-stroke: 2px rgb(255 255 255 / 0.4); }
+  .pb-row { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 1.5rem 2.5rem; padding-top: 1.25rem; border-top: 1px solid rgb(255 255 255 / 0.35); margin-top: 1rem; }
+  .pb-row > div { min-width: 0; }
+  .hero-pb h1 { color: var(--on-accent); font-size: clamp(1.6rem, 4vw, 2.6rem); max-width: 20ch; }
+  .pb-sub { margin-top: 0.4rem; opacity: 0.85; }
+  .pb-stats { display: flex; gap: 1.75rem; margin: 0; }
+  .pb-stats dt { font-size: 0.72rem; letter-spacing: 0.1em; text-transform: uppercase; opacity: 0.8; }
+  .pb-stats dd { margin: 0.1rem 0 0; font-size: 1.7rem; font-weight: 700; line-height: 1.1; font-variant-numeric: tabular-nums; }
+
+  @media (max-width: 900px) {
+    .hero-grid { grid-template-columns: minmax(0, 1fr); gap: 1.75rem; }
+    .path { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @media (max-width: 560px) {
+    .hero-card { border-radius: 24px; }
+        .d { display: none; }
+    ui-accordion-panel { padding-left: 1.1rem; }
+    .tools .count { margin-inline-start: 0; width: 100%; }
+  }
+
+
+  html { scroll-behavior: smooth; }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+  :root { padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); }
+  [hidden] { display: none !important; }
+  body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 30; background: var(--bg); }
+
+  .hero-pb { padding-top: 1rem; }
+  .pb-top a { color: inherit; text-decoration: none; font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase; opacity: 0.9; }
+  .pb-top .lk { display: flex; gap: 1.25rem; }
+  .pb-top a:hover { text-decoration: underline; }
+
+  /* Sticky search and section chips */
+  .bar { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 20; background: var(--bg); padding-block: 0.75rem 0.6rem; margin-top: 0.5rem; }
+  .bar-in { display: grid; gap: 0.6rem; }
+  .bar-top { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; }
+  .bar-top ui-input { flex: 1 1 16rem; max-width: 26rem; min-width: 0; }
+  .count { color: var(--muted); font-size: 0.85rem; font-variant-numeric: tabular-nums; }
+  .chips { display: flex; gap: 0.4rem; overflow-x: auto; padding-bottom: 0.25rem; scrollbar-width: thin; }
+  .chips a { flex: none; padding: 0.3rem 0.75rem; border-radius: 999px; background: var(--surface); color: var(--fg); text-decoration: none; font-size: 0.82rem; font-weight: 500; white-space: nowrap; }
+  .chips a:hover { background: var(--accent-soft); color: var(--accent); }
+
+  /* Sections */
+  .grp { margin-top: 2.25rem; }
+  .grp-h { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.25rem 1rem; margin-bottom: 0.9rem; }
+  .grp-h h2 { font-size: 1.6rem; font-weight: 700; letter-spacing: -0.015em; }
+  .grp-h p { color: var(--muted); }
+  .cs-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 31rem), 1fr)); gap: 0.75rem; align-items: start; }
+  .cs-card { background: var(--surface); border-radius: var(--r-card); padding: 1.1rem 1.25rem 0.5rem; min-width: 0; scroll-margin-top: 8.5rem; }
+  .cs-head { display: flex; align-items: baseline; gap: 0.7rem; }
+  .cs-head .n { font-family: var(--font-mono); font-size: 0.78rem; font-weight: 500; color: var(--accent); }
+  .cs-head h3 { font-size: 1.1rem; font-weight: 650; line-height: 1.3; flex: 1; min-width: 0; }
+  .cs-head .ct { font-family: var(--font-mono); font-size: 0.75rem; color: var(--muted); }
+  .cs-setup { margin: 0.75rem 0 0; padding: 0.55rem 0.8rem; border-radius: 12px; background: var(--lenso-fill-quaternary); font-family: var(--font-mono); font-size: 0.78rem; line-height: 1.6; color: var(--muted); white-space: pre-wrap; overflow-wrap: anywhere; }
+  .cs-rows { margin-top: 0.55rem; }
+  .cs-rows li { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 0.15rem 1rem; padding: 0.6rem 0; border-top: 1px solid var(--line); align-items: start; }
+  .cs-rows li:first-child { border-top: 0; }
+  .cp { appearance: none; background: none; border: 0; padding: 0.1rem 0.35rem; margin: 0 0 0 -0.35rem; border-radius: 6px; text-align: left; cursor: pointer; color: inherit; font: inherit; max-width: 100%; position: relative; }
+  .cp:hover { background: var(--accent-soft); }
+  .cp:focus-visible { outline: 2px solid var(--tint); outline-offset: 1px; }
+  .cp code { font-family: var(--font-mono); font-size: 0.82rem; line-height: 1.5; overflow-wrap: anywhere; white-space: pre-wrap; }
+  .cp.copied::after { content: "copied"; position: absolute; right: 0.25rem; top: -0.1rem; padding: 0.05rem 0.4rem; border-radius: 6px; background: var(--tint); color: var(--on-accent); font-size: 0.68rem; font-family: var(--font-body); font-weight: 600; }
+  .rs { display: grid; gap: 0.1rem; min-width: 0; padding-top: 0.1rem; }
+  .res { font-family: var(--font-mono); font-size: 0.8rem; line-height: 1.5; color: var(--accent); overflow-wrap: anywhere; }
+  .nt { font-size: 0.85rem; color: var(--muted); line-height: 1.45; }
+  .empty { margin-top: 2rem; padding: 1.5rem 1rem; border: 1px dashed var(--lenso-label-tertiary); border-radius: var(--r-card); color: var(--muted); text-align: center; }
+  footer { margin-top: 3rem; padding-block: 1.5rem 2.5rem; color: var(--muted); font-size: 0.85rem; }
+  .foot2 { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.3rem 1.5rem; }
+  @media (max-width: 560px) {
+    .cs-rows li { grid-template-columns: minmax(0, 1fr); }
+    .cs-card { padding-inline: 1rem; }
+    .pb-card { border-radius: 24px; }
+  }
+
+</style>
+</head>
+<body>
+<header class="hero hero-pb">
+  <div class="wrap">
+    <div class="pb-card">
+      <div class="pb-top"><b>AVENQUOR TECHNOLOGIES</b><span class="lk"><a href="project-02.html">Live project</a><a href="index.html">← All classes</a></span></div>
+      <div class="pb-words" aria-hidden="true"><span class="w1">NODE</span><span class="w2">NODE</span><span class="w3">NODE</span></div>
+      <div class="pb-row">
+        <div>
+          <h1>Node.js Cheat Sheet</h1>
+          <p class="pb-sub">Class 02 · MERN Stack Backend Development</p>
+        </div>
+        <dl class="pb-stats">
+          <div><dt>Sections</dt><dd>16</dd></div>
+          <div><dt>Entries</dt><dd>242</dd></div>
+          <div><dt>Node</dt><dd>22</dd></div>
+        </dl>
+      </div>
+    </div>
+  </div>
+</header>
+
+<div class="bar">
+  <div class="wrap bar-in">
+    <div class="bar-top">
+      <ui-input><input id="q" type="search" placeholder="Search, e.g. readFile, join, npm install" aria-label="Search the cheat sheet" autocomplete="off"></ui-input>
+      <span class="count" id="count" aria-live="polite">242 entries</span>
+    </div>
+    <nav class="chips" aria-label="Sections"><a href="#run">Run and tools</a><a href="#globals">Globals and process</a><a href="#loop">Timers and event loop</a><a href="#http">Client, server and HTTP</a><a href="#url">URL and query string</a><a href="#cjs">CommonJS</a><a href="#esm">ES Modules</a><a href="#npm">npm commands</a><a href="#pkg">package.json</a><a href="#path">path</a><a href="#fs">fs: sync</a><a href="#fsa">fs: async</a><a href="#events">events</a><a href="#os">os, util, crypto, Buffer</a><a href="#env">Environment and arguments</a><a href="#gotch">Gotchas and error messages</a></nav>
+  </div>
+</div>
+
+<main class="wrap">
+  <section class="grp" id="grp-node"><div class="grp-h"><h2>Node.js basics</h2><p>Running Node, globals, timers, HTTP and URLs.</p></div><div class="cs-grid"><article class="cs-card" id="run"><header class="cs-head"><span class="n">01</span><h3>Run and tools</h3><span class="ct">11</span></header><ul class="cs-rows"><li data-q="node app.js run a file "><div><button type="button" class="cp" title="Click to copy"><code>node app.js</code></button></div><div class="rs"><span class="nt">run a file</span></div></li><li data-q="node open the repl, .exit or ctrl+d to leave "><div><button type="button" class="cp" title="Click to copy"><code>node</code></button></div><div class="rs"><span class="nt">open the REPL, .exit or Ctrl+D to leave</span></div></li><li data-q="node -v print the node version "><div><button type="button" class="cp" title="Click to copy"><code>node -v</code></button></div><div class="rs"><span class="nt">print the Node version</span></div></li><li data-q="npm -v print the npm version "><div><button type="button" class="cp" title="Click to copy"><code>npm -v</code></button></div><div class="rs"><span class="nt">print the npm version</span></div></li><li data-q="node -e &quot;console.log(1 + 1)&quot; run one line without a file "><div><button type="button" class="cp" title="Click to copy"><code>node -e &quot;console.log(1 + 1)&quot;</code></button></div><div class="rs"><span class="nt">run one line without a file</span></div></li><li data-q="node --watch app.js restart on every save, node 18.11+ "><div><button type="button" class="cp" title="Click to copy"><code>node --watch app.js</code></button></div><div class="rs"><span class="nt">restart on every save, Node 18.11+</span></div></li><li data-q="node --env-file=.env app.js load a .env file, node 20.6+ "><div><button type="button" class="cp" title="Click to copy"><code>node --env-file=.env app.js</code></button></div><div class="rs"><span class="nt">load a .env file, Node 20.6+</span></div></li><li data-q="node --inspect app.js debug in chrome devtools "><div><button type="button" class="cp" title="Click to copy"><code>node --inspect app.js</code></button></div><div class="rs"><span class="nt">debug in Chrome DevTools</span></div></li><li data-q="ctrl + c stop a running program or server "><div><button type="button" class="cp" title="Click to copy"><code>Ctrl + C</code></button></div><div class="rs"><span class="nt">stop a running program or server</span></div></li><li data-q="which node   where node find the install path on mac/linux or windows "><div><button type="button" class="cp" title="Click to copy"><code>which node   where node</code></button></div><div class="rs"><span class="nt">find the install path on Mac/Linux or Windows</span></div></li><li data-q="nvm install --lts   nvm use 22 switch node versions with nvm "><div><button type="button" class="cp" title="Click to copy"><code>nvm install --lts   nvm use 22</code></button></div><div class="rs"><span class="nt">switch Node versions with nvm</span></div></li></ul></article><article class="cs-card" id="globals"><header class="cs-head"><span class="n">02</span><h3>Globals and process</h3><span class="ct">20</span></header><ul class="cs-rows"><li data-q="typeof process info and control of the running program &quot;object&quot;"><div><button type="button" class="cp" title="Click to copy"><code>typeof process</code></button></div><div class="rs"><span class="res">→ &quot;object&quot;</span><span class="nt">info and control of the running program</span></div></li><li data-q="typeof require commonjs only &quot;function&quot;"><div><button type="button" class="cp" title="Click to copy"><code>typeof require</code></button></div><div class="rs"><span class="res">→ &quot;function&quot;</span><span class="nt">CommonJS only</span></div></li><li data-q="typeof module commonjs only &quot;object&quot;"><div><button type="button" class="cp" title="Click to copy"><code>typeof module</code></button></div><div class="rs"><span class="res">→ &quot;object&quot;</span><span class="nt">CommonJS only</span></div></li><li data-q="typeof __dirname folder of the current file, commonjs only &quot;string&quot;"><div><button type="button" class="cp" title="Click to copy"><code>typeof __dirname</code></button></div><div class="rs"><span class="res">→ &quot;string&quot;</span><span class="nt">folder of the current file, CommonJS only</span></div></li><li data-q="typeof window there is no browser here &quot;undefined&quot;"><div><button type="button" class="cp" title="Click to copy"><code>typeof window</code></button></div><div class="rs"><span class="res">→ &quot;undefined&quot;</span><span class="nt">there is no browser here</span></div></li><li data-q="typeof globalthis the global object, same idea as window &quot;object&quot;"><div><button type="button" class="cp" title="Click to copy"><code>typeof globalThis</code></button></div><div class="rs"><span class="res">→ &quot;object&quot;</span><span class="nt">the global object, same idea as window</span></div></li><li data-q="typeof fetch built in since node 18 &quot;function&quot;"><div><button type="button" class="cp" title="Click to copy"><code>typeof fetch</code></button></div><div class="rs"><span class="res">→ &quot;function&quot;</span><span class="nt">built in since Node 18</span></div></li><li data-q="typeof structuredclone  &quot;function&quot;"><div><button type="button" class="cp" title="Click to copy"><code>typeof structuredClone</code></button></div><div class="rs"><span class="res">→ &quot;function&quot;</span></div></li><li data-q="typeof buffer raw bytes &quot;function&quot;"><div><button type="button" class="cp" title="Click to copy"><code>typeof Buffer</code></button></div><div class="rs"><span class="res">→ &quot;function&quot;</span><span class="nt">raw bytes</span></div></li><li data-q="typeof setimmediate node only &quot;function&quot;"><div><button type="button" class="cp" title="Click to copy"><code>typeof setImmediate</code></button></div><div class="rs"><span class="res">→ &quot;function&quot;</span><span class="nt">Node only</span></div></li><li data-q="typeof process.argv command-line arguments &quot;object&quot;"><div><button type="button" class="cp" title="Click to copy"><code>typeof process.argv</code></button></div><div class="rs"><span class="res">→ &quot;object&quot;</span><span class="nt">command-line arguments</span></div></li><li data-q="process.env.node_env undefined unless you set it undefined"><div><button type="button" class="cp" title="Click to copy"><code>process.env.NODE_ENV</code></button></div><div class="rs"><span class="res">→ undefined</span><span class="nt">undefined unless you set it</span></div></li><li data-q="typeof process.env an object of strings &quot;object&quot;"><div><button type="button" class="cp" title="Click to copy"><code>typeof process.env</code></button></div><div class="rs"><span class="res">→ &quot;object&quot;</span><span class="nt">an object of strings</span></div></li><li data-q="typeof process.cwd() folder you ran node from &quot;string&quot;"><div><button type="button" class="cp" title="Click to copy"><code>typeof process.cwd()</code></button></div><div class="rs"><span class="res">→ &quot;string&quot;</span><span class="nt">folder you ran node from</span></div></li><li data-q="process.platform.length &gt; 0 linux, darwin or win32 true"><div><button type="button" class="cp" title="Click to copy"><code>process.platform.length &gt; 0</code></button></div><div class="rs"><span class="res">→ true</span><span class="nt">linux, darwin or win32</span></div></li><li data-q="process.argv.slice(2) your own arguments, after node and the file "><div><button type="button" class="cp" title="Click to copy"><code>process.argv.slice(2)</code></button></div><div class="rs"><span class="nt">your own arguments, after node and the file</span></div></li><li data-q="process.exit(1) stop now, 0 means success and 1 means failure "><div><button type="button" class="cp" title="Click to copy"><code>process.exit(1)</code></button></div><div class="rs"><span class="nt">stop now, 0 means success and 1 means failure</span></div></li><li data-q="process.on(&quot;sigint&quot;, () =&gt; { }) run code on ctrl+c "><div><button type="button" class="cp" title="Click to copy"><code>process.on(&quot;SIGINT&quot;, () =&gt; { })</code></button></div><div class="rs"><span class="nt">run code on Ctrl+C</span></div></li><li data-q="process.uptime() seconds since start "><div><button type="button" class="cp" title="Click to copy"><code>process.uptime()</code></button></div><div class="rs"><span class="nt">seconds since start</span></div></li><li data-q="process.memoryusage().heapused memory in bytes "><div><button type="button" class="cp" title="Click to copy"><code>process.memoryUsage().heapUsed</code></button></div><div class="rs"><span class="nt">memory in bytes</span></div></li></ul></article><article class="cs-card" id="loop"><header class="cs-head"><span class="n">03</span><h3>Timers and event loop</h3><span class="ct">10</span></header><ul class="cs-rows"><li data-q="settimeout(fn, 1000) run once after 1 second "><div><button type="button" class="cp" title="Click to copy"><code>setTimeout(fn, 1000)</code></button></div><div class="rs"><span class="nt">run once after 1 second</span></div></li><li data-q="setinterval(fn, 1000) repeat every second "><div><button type="button" class="cp" title="Click to copy"><code>setInterval(fn, 1000)</code></button></div><div class="rs"><span class="nt">repeat every second</span></div></li><li data-q="cleartimeout(id)   clearinterval(id) cancel with the returned id "><div><button type="button" class="cp" title="Click to copy"><code>clearTimeout(id)   clearInterval(id)</code></button></div><div class="rs"><span class="nt">cancel with the returned id</span></div></li><li data-q="setimmediate(fn) run after the current i/o round "><div><button type="button" class="cp" title="Click to copy"><code>setImmediate(fn)</code></button></div><div class="rs"><span class="nt">run after the current I/O round</span></div></li><li data-q="process.nexttick(fn) run before anything else queued "><div><button type="button" class="cp" title="Click to copy"><code>process.nextTick(fn)</code></button></div><div class="rs"><span class="nt">run before anything else queued</span></div></li><li data-q="queuemicrotask(fn) same queue as promise callbacks "><div><button type="button" class="cp" title="Click to copy"><code>queueMicrotask(fn)</code></button></div><div class="rs"><span class="nt">same queue as promise callbacks</span></div></li><li data-q="sync code → nexttick → promises → timers → setimmediate rough order of execution "><div><button type="button" class="cp" title="Click to copy"><code>sync code → nextTick → promises → timers → setImmediate</code></button></div><div class="rs"><span class="nt">rough order of execution</span></div></li><li data-q="while (true) { } blocks the whole server, never do this "><div><button type="button" class="cp" title="Click to copy"><code>while (true) { }</code></button></div><div class="rs"><span class="nt">blocks the whole server, never do this</span></div></li><li data-q="await new promise((r) =&gt; settimeout(r, 500)) sleep inside an async function "><div><button type="button" class="cp" title="Click to copy"><code>await new Promise((r) =&gt; setTimeout(r, 500))</code></button></div><div class="rs"><span class="nt">sleep inside an async function</span></div></li><li data-q="fs.readfilesync(f)   vs   await fs.promises.readfile(f) sync blocks, async does not "><div><button type="button" class="cp" title="Click to copy"><code>fs.readFileSync(f)   vs   await fs.promises.readFile(f)</code></button></div><div class="rs"><span class="nt">sync blocks, async does not</span></div></li></ul></article><article class="cs-card" id="http"><header class="cs-head"><span class="n">04</span><h3>Client, server and HTTP</h3><span class="ct">19</span></header><pre class="cs-setup" aria-label="Setup">const http = require(&quot;node:http&quot;)</pre><ul class="cs-rows"><li data-q="http.status_codes[200]  &quot;ok&quot;"><div><button type="button" class="cp" title="Click to copy"><code>http.STATUS_CODES[200]</code></button></div><div class="rs"><span class="res">→ &quot;OK&quot;</span></div></li><li data-q="http.status_codes[201]  &quot;created&quot;"><div><button type="button" class="cp" title="Click to copy"><code>http.STATUS_CODES[201]</code></button></div><div class="rs"><span class="res">→ &quot;Created&quot;</span></div></li><li data-q="http.status_codes[400]  &quot;bad request&quot;"><div><button type="button" class="cp" title="Click to copy"><code>http.STATUS_CODES[400]</code></button></div><div class="rs"><span class="res">→ &quot;Bad Request&quot;</span></div></li><li data-q="http.status_codes[401]  &quot;unauthorized&quot;"><div><button type="button" class="cp" title="Click to copy"><code>http.STATUS_CODES[401]</code></button></div><div class="rs"><span class="res">→ &quot;Unauthorized&quot;</span></div></li><li data-q="http.status_codes[404]  &quot;not found&quot;"><div><button type="button" class="cp" title="Click to copy"><code>http.STATUS_CODES[404]</code></button></div><div class="rs"><span class="res">→ &quot;Not Found&quot;</span></div></li><li data-q="http.status_codes[500]  &quot;internal server error&quot;"><div><button type="button" class="cp" title="Click to copy"><code>http.STATUS_CODES[500]</code></button></div><div class="rs"><span class="res">→ &quot;Internal Server Error&quot;</span></div></li><li data-q="http.methods.includes(&quot;patch&quot;) request methods node knows true"><div><button type="button" class="cp" title="Click to copy"><code>http.METHODS.includes(&quot;PATCH&quot;)</code></button></div><div class="rs"><span class="res">→ true</span><span class="nt">request methods Node knows</span></div></li><li data-q="const server = http.createserver((req, res) =&gt; { }) runs for every request "><div><button type="button" class="cp" title="Click to copy"><code>const server = http.createServer((req, res) =&gt; { })</code></button></div><div class="rs"><span class="nt">runs for every request</span></div></li><li data-q="server.listen(3000, () =&gt; console.log(&quot;up&quot;)) start on a port "><div><button type="button" class="cp" title="Click to copy"><code>server.listen(3000, () =&gt; console.log(&quot;up&quot;))</code></button></div><div class="rs"><span class="nt">start on a port</span></div></li><li data-q="req.method   req.url   req.headers what the client sent "><div><button type="button" class="cp" title="Click to copy"><code>req.method   req.url   req.headers</code></button></div><div class="rs"><span class="nt">what the client sent</span></div></li><li data-q="res.statuscode = 404 set the status "><div><button type="button" class="cp" title="Click to copy"><code>res.statusCode = 404</code></button></div><div class="rs"><span class="nt">set the status</span></div></li><li data-q="res.setheader(&quot;content-type&quot;, &quot;application/json&quot;) set a header "><div><button type="button" class="cp" title="Click to copy"><code>res.setHeader(&quot;Content-Type&quot;, &quot;application/json&quot;)</code></button></div><div class="rs"><span class="nt">set a header</span></div></li><li data-q="res.writehead(200, { &quot;content-type&quot;: &quot;text/plain&quot; }) status and headers together "><div><button type="button" class="cp" title="Click to copy"><code>res.writeHead(200, { &quot;Content-Type&quot;: &quot;text/plain&quot; })</code></button></div><div class="rs"><span class="nt">status and headers together</span></div></li><li data-q="res.end(json.stringify({ ok: true })) send the body and finish, always call it "><div><button type="button" class="cp" title="Click to copy"><code>res.end(JSON.stringify({ ok: true }))</code></button></div><div class="rs"><span class="nt">send the body and finish, always call it</span></div></li><li data-q="req.on(&quot;data&quot;, (chunk) =&gt; { })   req.on(&quot;end&quot;, () =&gt; { }) read a request body in pieces "><div><button type="button" class="cp" title="Click to copy"><code>req.on(&quot;data&quot;, (chunk) =&gt; { })   req.on(&quot;end&quot;, () =&gt; { })</code></button></div><div class="rs"><span class="nt">read a request body in pieces</span></div></li><li data-q="curl -i http://localhost:3000 test from the terminal, -i shows headers "><div><button type="button" class="cp" title="Click to copy"><code>curl -i http://localhost:3000</code></button></div><div class="rs"><span class="nt">test from the terminal, -i shows headers</span></div></li><li data-q="curl -x post -h &quot;content-type: application/json&quot; -d &#x27;{&quot;a&quot;:1}&#x27; url send json with curl "><div><button type="button" class="cp" title="Click to copy"><code>curl -X POST -H &quot;Content-Type: application/json&quot; -d &#x27;{&quot;a&quot;:1}&#x27; URL</code></button></div><div class="rs"><span class="nt">send JSON with curl</span></div></li><li data-q="2xx ok   3xx redirect   4xx client mistake   5xx server mistake status groups "><div><button type="button" class="cp" title="Click to copy"><code>2xx ok   3xx redirect   4xx client mistake   5xx server mistake</code></button></div><div class="rs"><span class="nt">status groups</span></div></li><li data-q="get read   post create   put replace   patch change   delete remove methods "><div><button type="button" class="cp" title="Click to copy"><code>GET read   POST create   PUT replace   PATCH change   DELETE remove</code></button></div><div class="rs"><span class="nt">methods</span></div></li></ul></article><article class="cs-card" id="url"><header class="cs-head"><span class="n">05</span><h3>URL and query string</h3><span class="ct">15</span></header><pre class="cs-setup" aria-label="Setup">const u = new URL(&quot;https://shop.com:8080/items?page=2&amp;sort=asc#top&quot;)</pre><ul class="cs-rows"><li data-q="u.protocol  &quot;https:&quot;"><div><button type="button" class="cp" title="Click to copy"><code>u.protocol</code></button></div><div class="rs"><span class="res">→ &quot;https:&quot;</span></div></li><li data-q="u.hostname  &quot;shop.com&quot;"><div><button type="button" class="cp" title="Click to copy"><code>u.hostname</code></button></div><div class="rs"><span class="res">→ &quot;shop.com&quot;</span></div></li><li data-q="u.port  &quot;8080&quot;"><div><button type="button" class="cp" title="Click to copy"><code>u.port</code></button></div><div class="rs"><span class="res">→ &quot;8080&quot;</span></div></li><li data-q="u.origin  &quot;https://shop.com:8080&quot;"><div><button type="button" class="cp" title="Click to copy"><code>u.origin</code></button></div><div class="rs"><span class="res">→ &quot;https://shop.com:8080&quot;</span></div></li><li data-q="u.pathname  &quot;/items&quot;"><div><button type="button" class="cp" title="Click to copy"><code>u.pathname</code></button></div><div class="rs"><span class="res">→ &quot;/items&quot;</span></div></li><li data-q="u.search  &quot;?page=2&amp;sort=asc&quot;"><div><button type="button" class="cp" title="Click to copy"><code>u.search</code></button></div><div class="rs"><span class="res">→ &quot;?page=2&amp;sort=asc&quot;</span></div></li><li data-q="u.hash  &quot;#top&quot;"><div><button type="button" class="cp" title="Click to copy"><code>u.hash</code></button></div><div class="rs"><span class="res">→ &quot;#top&quot;</span></div></li><li data-q="u.searchparams.get(&quot;page&quot;) always a string &quot;2&quot;"><div><button type="button" class="cp" title="Click to copy"><code>u.searchParams.get(&quot;page&quot;)</code></button></div><div class="rs"><span class="res">→ &quot;2&quot;</span><span class="nt">always a string</span></div></li><li data-q="u.searchparams.has(&quot;sort&quot;)  true"><div><button type="button" class="cp" title="Click to copy"><code>u.searchParams.has(&quot;sort&quot;)</code></button></div><div class="rs"><span class="res">→ true</span></div></li><li data-q="[...u.searchparams.keys()]  [ &quot;page&quot;, &quot;sort&quot; ]"><div><button type="button" class="cp" title="Click to copy"><code>[...u.searchParams.keys()]</code></button></div><div class="rs"><span class="res">→ [ &quot;page&quot;, &quot;sort&quot; ]</span></div></li><li data-q="object.fromentries(u.searchparams) query to a plain object { page: &quot;2&quot;, sort: &quot;asc&quot; }"><div><button type="button" class="cp" title="Click to copy"><code>Object.fromEntries(u.searchParams)</code></button></div><div class="rs"><span class="res">→ { page: &quot;2&quot;, sort: &quot;asc&quot; }</span><span class="nt">query to a plain object</span></div></li><li data-q="new urlsearchparams({ q: &quot;chai&quot;, n: 2 }).tostring() object to query text &quot;q=chai&amp;n=2&quot;"><div><button type="button" class="cp" title="Click to copy"><code>new URLSearchParams({ q: &quot;chai&quot;, n: 2 }).toString()</code></button></div><div class="rs"><span class="res">→ &quot;q=chai&amp;n=2&quot;</span><span class="nt">object to query text</span></div></li><li data-q="new url(&quot;/api/users?id=7&quot;, &quot;http://localhost:3000&quot;).searchparams.get(&quot;id&quot;) parse req.url like this &quot;7&quot;"><div><button type="button" class="cp" title="Click to copy"><code>new URL(&quot;/api/users?id=7&quot;, &quot;http://localhost:3000&quot;).searchParams.get(&quot;id&quot;)</code></button></div><div class="rs"><span class="res">→ &quot;7&quot;</span><span class="nt">parse req.url like this</span></div></li><li data-q="encodeuricomponent(&quot;a b&amp;c&quot;) make text safe for a url &quot;a%20b%26c&quot;"><div><button type="button" class="cp" title="Click to copy"><code>encodeURIComponent(&quot;a b&amp;c&quot;)</code></button></div><div class="rs"><span class="res">→ &quot;a%20b%26c&quot;</span><span class="nt">make text safe for a URL</span></div></li><li data-q="decodeuricomponent(&quot;a%20b&quot;)  &quot;a b&quot;"><div><button type="button" class="cp" title="Click to copy"><code>decodeURIComponent(&quot;a%20b&quot;)</code></button></div><div class="rs"><span class="res">→ &quot;a b&quot;</span></div></li></ul></article></div></section><section class="grp" id="grp-modules"><div class="grp-h"><h2>Modules and npm</h2><p>CommonJS, ES modules, npm commands and package.json.</p></div><div class="cs-grid"><article class="cs-card" id="cjs"><header class="cs-head"><span class="n">06</span><h3>CommonJS (require)</h3><span class="ct">15</span></header><ul class="cs-rows"><li data-q="const fs = require(&quot;fs&quot;) built-in module "><div><button type="button" class="cp" title="Click to copy"><code>const fs = require(&quot;fs&quot;)</code></button></div><div class="rs"><span class="nt">built-in module</span></div></li><li data-q="const path = require(&quot;node:path&quot;) node: prefix makes built-in clear "><div><button type="button" class="cp" title="Click to copy"><code>const path = require(&quot;node:path&quot;)</code></button></div><div class="rs"><span class="nt">node: prefix makes built-in clear</span></div></li><li data-q="const express = require(&quot;express&quot;) package from node_modules "><div><button type="button" class="cp" title="Click to copy"><code>const express = require(&quot;express&quot;)</code></button></div><div class="rs"><span class="nt">package from node_modules</span></div></li><li data-q="const { add } = require(&quot;./math&quot;) your file, relative path "><div><button type="button" class="cp" title="Click to copy"><code>const { add } = require(&quot;./math&quot;)</code></button></div><div class="rs"><span class="nt">your file, relative path</span></div></li><li data-q="module.exports = add export one thing "><div><button type="button" class="cp" title="Click to copy"><code>module.exports = add</code></button></div><div class="rs"><span class="nt">export one thing</span></div></li><li data-q="module.exports = { add, sub } export several "><div><button type="button" class="cp" title="Click to copy"><code>module.exports = { add, sub }</code></button></div><div class="rs"><span class="nt">export several</span></div></li><li data-q="exports.add = (a, b) =&gt; a + b shortcut that adds a property "><div><button type="button" class="cp" title="Click to copy"><code>exports.add = (a, b) =&gt; a + b</code></button></div><div class="rs"><span class="nt">shortcut that adds a property</span></div></li><li data-q="module.exports === exports same object at the start true"><div><button type="button" class="cp" title="Click to copy"><code>module.exports === exports</code></button></div><div class="rs"><span class="res">→ true</span><span class="nt">same object at the start</span></div></li><li data-q="typeof require.resolve find where a module lives &quot;function&quot;"><div><button type="button" class="cp" title="Click to copy"><code>typeof require.resolve</code></button></div><div class="rs"><span class="res">→ &quot;function&quot;</span><span class="nt">find where a module lives</span></div></li><li data-q="require(&quot;node:fs&quot;) === require(&quot;fs&quot;) same module, two names true"><div><button type="button" class="cp" title="Click to copy"><code>require(&quot;node:fs&quot;) === require(&quot;fs&quot;)</code></button></div><div class="rs"><span class="res">→ true</span><span class="nt">same module, two names</span></div></li><li data-q="__filename full path of this file &quot;/app/src/index.js&quot;"><div><button type="button" class="cp" title="Click to copy"><code>__filename</code></button></div><div class="rs"><span class="res">→ &quot;/app/src/index.js&quot;</span><span class="nt">full path of this file</span></div></li><li data-q="__dirname folder of this file &quot;/app/src&quot;"><div><button type="button" class="cp" title="Click to copy"><code>__dirname</code></button></div><div class="rs"><span class="res">→ &quot;/app/src&quot;</span><span class="nt">folder of this file</span></div></li><li data-q="require.main === module true when the file was run directly "><div><button type="button" class="cp" title="Click to copy"><code>require.main === module</code></button></div><div class="rs"><span class="nt">true when the file was run directly</span></div></li><li data-q="const config = require(&quot;./config.json&quot;) json loads without parse "><div><button type="button" class="cp" title="Click to copy"><code>const config = require(&quot;./config.json&quot;)</code></button></div><div class="rs"><span class="nt">JSON loads without parse</span></div></li><li data-q="delete require.cache[require.resolve(&quot;./x&quot;)] modules are cached after the first require "><div><button type="button" class="cp" title="Click to copy"><code>delete require.cache[require.resolve(&quot;./x&quot;)]</code></button></div><div class="rs"><span class="nt">modules are cached after the first require</span></div></li></ul></article><article class="cs-card" id="esm"><header class="cs-head"><span class="n">07</span><h3>ES Modules (import)</h3><span class="ct">16</span></header><ul class="cs-rows"><li data-q="&quot;type&quot;: &quot;module&quot; in package.json, makes .js files es modules "><div><button type="button" class="cp" title="Click to copy"><code>&quot;type&quot;: &quot;module&quot;</code></button></div><div class="rs"><span class="nt">in package.json, makes .js files ES modules</span></div></li><li data-q="file.mjs   file.cjs force one style by extension "><div><button type="button" class="cp" title="Click to copy"><code>file.mjs   file.cjs</code></button></div><div class="rs"><span class="nt">force one style by extension</span></div></li><li data-q="import fs from &quot;node:fs&quot; default import "><div><button type="button" class="cp" title="Click to copy"><code>import fs from &quot;node:fs&quot;</code></button></div><div class="rs"><span class="nt">default import</span></div></li><li data-q="import { readfile } from &quot;node:fs/promises&quot; named import "><div><button type="button" class="cp" title="Click to copy"><code>import { readFile } from &quot;node:fs/promises&quot;</code></button></div><div class="rs"><span class="nt">named import</span></div></li><li data-q="import * as path from &quot;node:path&quot; everything as an object "><div><button type="button" class="cp" title="Click to copy"><code>import * as path from &quot;node:path&quot;</code></button></div><div class="rs"><span class="nt">everything as an object</span></div></li><li data-q="import { add } from &quot;./math.js&quot; extension is required "><div><button type="button" class="cp" title="Click to copy"><code>import { add } from &quot;./math.js&quot;</code></button></div><div class="rs"><span class="nt">extension is required</span></div></li><li data-q="export const pi = 3.14 named export "><div><button type="button" class="cp" title="Click to copy"><code>export const PI = 3.14</code></button></div><div class="rs"><span class="nt">named export</span></div></li><li data-q="export { add, sub } export at the bottom "><div><button type="button" class="cp" title="Click to copy"><code>export { add, sub }</code></button></div><div class="rs"><span class="nt">export at the bottom</span></div></li><li data-q="export default function () { } one default per file "><div><button type="button" class="cp" title="Click to copy"><code>export default function () { }</code></button></div><div class="rs"><span class="nt">one default per file</span></div></li><li data-q="const m = await import(&quot;./math.js&quot;) load later, also works in commonjs "><div><button type="button" class="cp" title="Click to copy"><code>const m = await import(&quot;./math.js&quot;)</code></button></div><div class="rs"><span class="nt">load later, also works in CommonJS</span></div></li><li data-q="const data = await load() top-level await works only in es modules "><div><button type="button" class="cp" title="Click to copy"><code>const data = await load()</code></button></div><div class="rs"><span class="nt">top-level await works only in ES modules</span></div></li><li data-q="import.meta.url file url of this module "><div><button type="button" class="cp" title="Click to copy"><code>import.meta.url</code></button></div><div class="rs"><span class="nt">file URL of this module</span></div></li><li data-q="import.meta.dirname   import.meta.filename the __dirname replacement, node 20.11+ "><div><button type="button" class="cp" title="Click to copy"><code>import.meta.dirname   import.meta.filename</code></button></div><div class="rs"><span class="nt">the __dirname replacement, Node 20.11+</span></div></li><li data-q="import { fileurltopath } from &quot;node:url&quot; older way to rebuild __dirname "><div><button type="button" class="cp" title="Click to copy"><code>import { fileURLToPath } from &quot;node:url&quot;</code></button></div><div class="rs"><span class="nt">older way to rebuild __dirname</span></div></li><li data-q="import { createrequire } from &quot;node:module&quot; use require inside an es module "><div><button type="button" class="cp" title="Click to copy"><code>import { createRequire } from &quot;node:module&quot;</code></button></div><div class="rs"><span class="nt">use require inside an ES module</span></div></li><li data-q="import data from &quot;./data.json&quot; with { type: &quot;json&quot; } import json in esm "><div><button type="button" class="cp" title="Click to copy"><code>import data from &quot;./data.json&quot; with { type: &quot;json&quot; }</code></button></div><div class="rs"><span class="nt">import JSON in ESM</span></div></li></ul></article><article class="cs-card" id="npm"><header class="cs-head"><span class="n">08</span><h3>npm commands</h3><span class="ct">18</span></header><ul class="cs-rows"><li data-q="npm init -y create package.json with defaults "><div><button type="button" class="cp" title="Click to copy"><code>npm init -y</code></button></div><div class="rs"><span class="nt">create package.json with defaults</span></div></li><li data-q="npm install install everything in package.json, short: npm i "><div><button type="button" class="cp" title="Click to copy"><code>npm install</code></button></div><div class="rs"><span class="nt">install everything in package.json, short: npm i</span></div></li><li data-q="npm install express add a package to dependencies "><div><button type="button" class="cp" title="Click to copy"><code>npm install express</code></button></div><div class="rs"><span class="nt">add a package to dependencies</span></div></li><li data-q="npm install express@4 a specific major version "><div><button type="button" class="cp" title="Click to copy"><code>npm install express@4</code></button></div><div class="rs"><span class="nt">a specific major version</span></div></li><li data-q="npm install -d nodemon dev only, goes to devdependencies "><div><button type="button" class="cp" title="Click to copy"><code>npm install -D nodemon</code></button></div><div class="rs"><span class="nt">dev only, goes to devDependencies</span></div></li><li data-q="npm install -g typescript global tool, use sparingly "><div><button type="button" class="cp" title="Click to copy"><code>npm install -g typescript</code></button></div><div class="rs"><span class="nt">global tool, use sparingly</span></div></li><li data-q="npm uninstall express remove a package "><div><button type="button" class="cp" title="Click to copy"><code>npm uninstall express</code></button></div><div class="rs"><span class="nt">remove a package</span></div></li><li data-q="npm update update within allowed ranges "><div><button type="button" class="cp" title="Click to copy"><code>npm update</code></button></div><div class="rs"><span class="nt">update within allowed ranges</span></div></li><li data-q="npm outdated list packages with newer versions "><div><button type="button" class="cp" title="Click to copy"><code>npm outdated</code></button></div><div class="rs"><span class="nt">list packages with newer versions</span></div></li><li data-q="npm ls --depth=0 list what you installed "><div><button type="button" class="cp" title="Click to copy"><code>npm ls --depth=0</code></button></div><div class="rs"><span class="nt">list what you installed</span></div></li><li data-q="npm view express version latest version on the registry "><div><button type="button" class="cp" title="Click to copy"><code>npm view express version</code></button></div><div class="rs"><span class="nt">latest version on the registry</span></div></li><li data-q="npm run dev run a script from package.json "><div><button type="button" class="cp" title="Click to copy"><code>npm run dev</code></button></div><div class="rs"><span class="nt">run a script from package.json</span></div></li><li data-q="npm start   npm test run without the word run "><div><button type="button" class="cp" title="Click to copy"><code>npm start   npm test</code></button></div><div class="rs"><span class="nt">run without the word run</span></div></li><li data-q="npx nodemon app.js run a package without installing it "><div><button type="button" class="cp" title="Click to copy"><code>npx nodemon app.js</code></button></div><div class="rs"><span class="nt">run a package without installing it</span></div></li><li data-q="npm ci clean install exactly from package-lock.json "><div><button type="button" class="cp" title="Click to copy"><code>npm ci</code></button></div><div class="rs"><span class="nt">clean install exactly from package-lock.json</span></div></li><li data-q="npm audit   npm audit fix check known vulnerabilities "><div><button type="button" class="cp" title="Click to copy"><code>npm audit   npm audit fix</code></button></div><div class="rs"><span class="nt">check known vulnerabilities</span></div></li><li data-q="npm cache clean --force when installs act strangely "><div><button type="button" class="cp" title="Click to copy"><code>npm cache clean --force</code></button></div><div class="rs"><span class="nt">when installs act strangely</span></div></li><li data-q="npm config get registry where packages come from "><div><button type="button" class="cp" title="Click to copy"><code>npm config get registry</code></button></div><div class="rs"><span class="nt">where packages come from</span></div></li></ul></article><article class="cs-card" id="pkg"><header class="cs-head"><span class="n">09</span><h3>package.json</h3><span class="ct">15</span></header><ul class="cs-rows"><li data-q="&quot;name&quot;: &quot;my-app&quot; lowercase, no spaces "><div><button type="button" class="cp" title="Click to copy"><code>&quot;name&quot;: &quot;my-app&quot;</code></button></div><div class="rs"><span class="nt">lowercase, no spaces</span></div></li><li data-q="&quot;version&quot;: &quot;1.0.0&quot; major.minor.patch "><div><button type="button" class="cp" title="Click to copy"><code>&quot;version&quot;: &quot;1.0.0&quot;</code></button></div><div class="rs"><span class="nt">major.minor.patch</span></div></li><li data-q="&quot;main&quot;: &quot;index.js&quot; entry file "><div><button type="button" class="cp" title="Click to copy"><code>&quot;main&quot;: &quot;index.js&quot;</code></button></div><div class="rs"><span class="nt">entry file</span></div></li><li data-q="&quot;type&quot;: &quot;module&quot; or &quot;commonjs&quot;, the default "><div><button type="button" class="cp" title="Click to copy"><code>&quot;type&quot;: &quot;module&quot;</code></button></div><div class="rs"><span class="nt">or &quot;commonjs&quot;, the default</span></div></li><li data-q="&quot;scripts&quot;: { &quot;start&quot;: &quot;node app.js&quot;, &quot;dev&quot;: &quot;nodemon app.js&quot; } shortcuts for npm run "><div><button type="button" class="cp" title="Click to copy"><code>&quot;scripts&quot;: { &quot;start&quot;: &quot;node app.js&quot;, &quot;dev&quot;: &quot;nodemon app.js&quot; }</code></button></div><div class="rs"><span class="nt">shortcuts for npm run</span></div></li><li data-q="&quot;dependencies&quot;: { &quot;express&quot;: &quot;^4.19.2&quot; } needed to run in production "><div><button type="button" class="cp" title="Click to copy"><code>&quot;dependencies&quot;: { &quot;express&quot;: &quot;^4.19.2&quot; }</code></button></div><div class="rs"><span class="nt">needed to run in production</span></div></li><li data-q="&quot;devdependencies&quot;: { &quot;nodemon&quot;: &quot;^3.1.0&quot; } needed only while developing "><div><button type="button" class="cp" title="Click to copy"><code>&quot;devDependencies&quot;: { &quot;nodemon&quot;: &quot;^3.1.0&quot; }</code></button></div><div class="rs"><span class="nt">needed only while developing</span></div></li><li data-q="&quot;engines&quot;: { &quot;node&quot;: &quot;&gt;=20&quot; } which node versions work "><div><button type="button" class="cp" title="Click to copy"><code>&quot;engines&quot;: { &quot;node&quot;: &quot;&gt;=20&quot; }</code></button></div><div class="rs"><span class="nt">which Node versions work</span></div></li><li data-q="&quot;^4.19.2&quot; any 4.x.x at or above 4.19.2 "><div><button type="button" class="cp" title="Click to copy"><code>&quot;^4.19.2&quot;</code></button></div><div class="rs"><span class="nt">any 4.x.x at or above 4.19.2</span></div></li><li data-q="&quot;~4.19.2&quot; any 4.19.x only "><div><button type="button" class="cp" title="Click to copy"><code>&quot;~4.19.2&quot;</code></button></div><div class="rs"><span class="nt">any 4.19.x only</span></div></li><li data-q="&quot;4.19.2&quot; exactly this one "><div><button type="button" class="cp" title="Click to copy"><code>&quot;4.19.2&quot;</code></button></div><div class="rs"><span class="nt">exactly this one</span></div></li><li data-q="&quot;*&quot;   &quot;latest&quot; anything, avoid in real projects "><div><button type="button" class="cp" title="Click to copy"><code>&quot;*&quot;   &quot;latest&quot;</code></button></div><div class="rs"><span class="nt">anything, avoid in real projects</span></div></li><li data-q="package-lock.json exact versions installed, commit it "><div><button type="button" class="cp" title="Click to copy"><code>package-lock.json</code></button></div><div class="rs"><span class="nt">exact versions installed, commit it</span></div></li><li data-q="node_modules/ downloaded code, never commit it "><div><button type="button" class="cp" title="Click to copy"><code>node_modules/</code></button></div><div class="rs"><span class="nt">downloaded code, never commit it</span></div></li><li data-q="node_modules\n.env lines to put in .gitignore "><div><button type="button" class="cp" title="Click to copy"><code>node_modules\n.env</code></button></div><div class="rs"><span class="nt">lines to put in .gitignore</span></div></li></ul></article></div></section><section class="grp" id="grp-core"><div class="grp-h"><h2>Core modules</h2><p>path, fs, events, os, util, crypto, Buffer and environment variables.</p></div><div class="cs-grid"><article class="cs-card" id="path"><header class="cs-head"><span class="n">10</span><h3>path</h3><span class="ct">14</span></header><pre class="cs-setup" aria-label="Setup">const path = require(&quot;node:path&quot;)</pre><ul class="cs-rows"><li data-q="path.join(&quot;/app&quot;, &quot;src&quot;, &quot;index.js&quot;) joins with the right separator &quot;/app/src/index.js&quot;"><div><button type="button" class="cp" title="Click to copy"><code>path.join(&quot;/app&quot;, &quot;src&quot;, &quot;index.js&quot;)</code></button></div><div class="rs"><span class="res">→ &quot;/app/src/index.js&quot;</span><span class="nt">joins with the right separator</span></div></li><li data-q="path.join(__dirname, &quot;data&quot;, &quot;users.json&quot;) path next to the current file &quot;/app/src/data/users.json&quot;"><div><button type="button" class="cp" title="Click to copy"><code>path.join(__dirname, &quot;data&quot;, &quot;users.json&quot;)</code></button></div><div class="rs"><span class="res">→ &quot;/app/src/data/users.json&quot;</span><span class="nt">path next to the current file</span></div></li><li data-q="path.resolve(&quot;/app&quot;, &quot;../data&quot;, &quot;a.txt&quot;) absolute path &quot;/data/a.txt&quot;"><div><button type="button" class="cp" title="Click to copy"><code>path.resolve(&quot;/app&quot;, &quot;../data&quot;, &quot;a.txt&quot;)</code></button></div><div class="rs"><span class="res">→ &quot;/data/a.txt&quot;</span><span class="nt">absolute path</span></div></li><li data-q="path.basename(&quot;/a/b/file.txt&quot;)  &quot;file.txt&quot;"><div><button type="button" class="cp" title="Click to copy"><code>path.basename(&quot;/a/b/file.txt&quot;)</code></button></div><div class="rs"><span class="res">→ &quot;file.txt&quot;</span></div></li><li data-q="path.basename(&quot;/a/b/file.txt&quot;, &quot;.txt&quot;) without extension &quot;file&quot;"><div><button type="button" class="cp" title="Click to copy"><code>path.basename(&quot;/a/b/file.txt&quot;, &quot;.txt&quot;)</code></button></div><div class="rs"><span class="res">→ &quot;file&quot;</span><span class="nt">without extension</span></div></li><li data-q="path.extname(&quot;photo.final.jpg&quot;)  &quot;.jpg&quot;"><div><button type="button" class="cp" title="Click to copy"><code>path.extname(&quot;photo.final.jpg&quot;)</code></button></div><div class="rs"><span class="res">→ &quot;.jpg&quot;</span></div></li><li data-q="path.dirname(&quot;/a/b/file.txt&quot;)  &quot;/a/b&quot;"><div><button type="button" class="cp" title="Click to copy"><code>path.dirname(&quot;/a/b/file.txt&quot;)</code></button></div><div class="rs"><span class="res">→ &quot;/a/b&quot;</span></div></li><li data-q="path.parse(&quot;/home/rafi/app.js&quot;) everything at once { root: &quot;/&quot;, dir: &quot;/home/rafi&quot;, base: &quot;app.js&quot;, ext: &quot;.js&quot;, name: &quot;app&quot; }"><div><button type="button" class="cp" title="Click to copy"><code>path.parse(&quot;/home/rafi/app.js&quot;)</code></button></div><div class="rs"><span class="res">→ { root: &quot;/&quot;, dir: &quot;/home/rafi&quot;, base: &quot;app.js&quot;, ext: &quot;.js&quot;, name: &quot;app&quot; }</span><span class="nt">everything at once</span></div></li><li data-q="path.format({ dir: &quot;/a&quot;, name: &quot;x&quot;, ext: &quot;.js&quot; }) the reverse of parse &quot;/a/x.js&quot;"><div><button type="button" class="cp" title="Click to copy"><code>path.format({ dir: &quot;/a&quot;, name: &quot;x&quot;, ext: &quot;.js&quot; })</code></button></div><div class="rs"><span class="res">→ &quot;/a/x.js&quot;</span><span class="nt">the reverse of parse</span></div></li><li data-q="path.isabsolute(&quot;/a/b&quot;)  true"><div><button type="button" class="cp" title="Click to copy"><code>path.isAbsolute(&quot;/a/b&quot;)</code></button></div><div class="rs"><span class="res">→ true</span></div></li><li data-q="path.normalize(&quot;/a/b/../c//d&quot;) clean up .. and double slashes &quot;/a/c/d&quot;"><div><button type="button" class="cp" title="Click to copy"><code>path.normalize(&quot;/a/b/../c//d&quot;)</code></button></div><div class="rs"><span class="res">→ &quot;/a/c/d&quot;</span><span class="nt">clean up .. and double slashes</span></div></li><li data-q="path.relative(&quot;/a/b&quot;, &quot;/a/c/d&quot;)  &quot;../c/d&quot;"><div><button type="button" class="cp" title="Click to copy"><code>path.relative(&quot;/a/b&quot;, &quot;/a/c/d&quot;)</code></button></div><div class="rs"><span class="res">→ &quot;../c/d&quot;</span></div></li><li data-q="path.sep \ on windows &quot;/&quot;"><div><button type="button" class="cp" title="Click to copy"><code>path.sep</code></button></div><div class="rs"><span class="res">→ &quot;/&quot;</span><span class="nt">\ on Windows</span></div></li><li data-q="path.join(&quot;a&quot;, &quot;..&quot;, &quot;..&quot;, &quot;b&quot;)  &quot;../b&quot;"><div><button type="button" class="cp" title="Click to copy"><code>path.join(&quot;a&quot;, &quot;..&quot;, &quot;..&quot;, &quot;b&quot;)</code></button></div><div class="rs"><span class="res">→ &quot;../b&quot;</span></div></li></ul></article><article class="cs-card" id="fs"><header class="cs-head"><span class="n">11</span><h3>fs: sync</h3><span class="ct">17</span></header><pre class="cs-setup" aria-label="Setup">const fs = require(&quot;node:fs&quot;)
+const path = require(&quot;node:path&quot;)
+const os = require(&quot;node:os&quot;)
+const dir = fs.mkdtempSync(path.join(os.tmpdir(), &quot;cs-&quot;))
+const file = path.join(dir, &quot;note.txt&quot;)
+fs.writeFileSync(file, &quot;hello\nworld&quot;)</pre><ul class="cs-rows"><li data-q="fs.readfilesync(file, &quot;utf8&quot;) pass utf8 to get text &quot;hello\nworld&quot;"><div><button type="button" class="cp" title="Click to copy"><code>fs.readFileSync(file, &quot;utf8&quot;)</code></button></div><div class="rs"><span class="res">→ &quot;hello\nworld&quot;</span><span class="nt">pass utf8 to get text</span></div></li><li data-q="(fs.writefilesync(file, &quot;new&quot;), fs.readfilesync(file, &quot;utf8&quot;)) creates or overwrites &quot;new&quot;"><div><button type="button" class="cp" title="Click to copy"><code>(fs.writeFileSync(file, &quot;new&quot;), fs.readFileSync(file, &quot;utf8&quot;))</code></button></div><div class="rs"><span class="res">→ &quot;new&quot;</span><span class="nt">creates or overwrites</span></div></li><li data-q="(fs.appendfilesync(file, &quot;!&quot;), fs.readfilesync(file, &quot;utf8&quot;)) adds to the end &quot;hello\nworld!&quot;"><div><button type="button" class="cp" title="Click to copy"><code>(fs.appendFileSync(file, &quot;!&quot;), fs.readFileSync(file, &quot;utf8&quot;))</code></button></div><div class="rs"><span class="res">→ &quot;hello\nworld!&quot;</span><span class="nt">adds to the end</span></div></li><li data-q="fs.existssync(file)  true"><div><button type="button" class="cp" title="Click to copy"><code>fs.existsSync(file)</code></button></div><div class="rs"><span class="res">→ true</span></div></li><li data-q="fs.statsync(file).size bytes 11"><div><button type="button" class="cp" title="Click to copy"><code>fs.statSync(file).size</code></button></div><div class="rs"><span class="res">→ 11</span><span class="nt">bytes</span></div></li><li data-q="fs.statsync(file).isfile()  true"><div><button type="button" class="cp" title="Click to copy"><code>fs.statSync(file).isFile()</code></button></div><div class="rs"><span class="res">→ true</span></div></li><li data-q="fs.statsync(dir).isdirectory()  true"><div><button type="button" class="cp" title="Click to copy"><code>fs.statSync(dir).isDirectory()</code></button></div><div class="rs"><span class="res">→ true</span></div></li><li data-q="fs.readdirsync(dir) names in a folder [ &quot;note.txt&quot; ]"><div><button type="button" class="cp" title="Click to copy"><code>fs.readdirSync(dir)</code></button></div><div class="rs"><span class="res">→ [ &quot;note.txt&quot; ]</span><span class="nt">names in a folder</span></div></li><li data-q="(fs.mkdirsync(path.join(dir, &quot;a/b&quot;), { recursive: true }), fs.readdirsync(dir)) recursive makes parents too [ &quot;a&quot;, &quot;note.txt&quot; ]"><div><button type="button" class="cp" title="Click to copy"><code>(fs.mkdirSync(path.join(dir, &quot;a/b&quot;), { recursive: true }), fs.readdirSync(dir))</code></button></div><div class="rs"><span class="res">→ [ &quot;a&quot;, &quot;note.txt&quot; ]</span><span class="nt">recursive makes parents too</span></div></li><li data-q="(fs.copyfilesync(file, file + &quot;.bak&quot;), fs.readdirsync(dir).length)  2"><div><button type="button" class="cp" title="Click to copy"><code>(fs.copyFileSync(file, file + &quot;.bak&quot;), fs.readdirSync(dir).length)</code></button></div><div class="rs"><span class="res">→ 2</span></div></li><li data-q="(fs.renamesync(file, path.join(dir, &quot;moved.txt&quot;)), fs.readdirsync(dir)) rename or move [ &quot;moved.txt&quot; ]"><div><button type="button" class="cp" title="Click to copy"><code>(fs.renameSync(file, path.join(dir, &quot;moved.txt&quot;)), fs.readdirSync(dir))</code></button></div><div class="rs"><span class="res">→ [ &quot;moved.txt&quot; ]</span><span class="nt">rename or move</span></div></li><li data-q="fs.unlinksync(file) delete a file undefined"><div><button type="button" class="cp" title="Click to copy"><code>fs.unlinkSync(file)</code></button></div><div class="rs"><span class="res">→ undefined</span><span class="nt">delete a file</span></div></li><li data-q="fs.rmsync(dir, { recursive: true, force: true }) delete a folder undefined"><div><button type="button" class="cp" title="Click to copy"><code>fs.rmSync(dir, { recursive: true, force: true })</code></button></div><div class="rs"><span class="res">→ undefined</span><span class="nt">delete a folder</span></div></li><li data-q="json.parse(fs.readfilesync(file, &quot;utf8&quot;).split(&quot;\n&quot;)[0] === &quot;hello&quot; ? &quot;[1]&quot; : &quot;[]&quot;) read json files this way [ 1 ]"><div><button type="button" class="cp" title="Click to copy"><code>JSON.parse(fs.readFileSync(file, &quot;utf8&quot;).split(&quot;\n&quot;)[0] === &quot;hello&quot; ? &quot;[1]&quot; : &quot;[]&quot;)</code></button></div><div class="rs"><span class="res">→ [ 1 ]</span><span class="nt">read JSON files this way</span></div></li><li data-q="fs.readfilesync(path.join(dir, &quot;missing.txt&quot;)) missing file, the error code is enoent throws enoent"><div><button type="button" class="cp" title="Click to copy"><code>fs.readFileSync(path.join(dir, &quot;missing.txt&quot;))</code></button></div><div class="rs"><span class="res">→ throws ENOENT</span><span class="nt">missing file, the error code is ENOENT</span></div></li><li data-q="fs.readfilesync(dir) reading a folder as a file throws eisdir"><div><button type="button" class="cp" title="Click to copy"><code>fs.readFileSync(dir)</code></button></div><div class="rs"><span class="res">→ throws EISDIR</span><span class="nt">reading a folder as a file</span></div></li><li data-q="fs.mkdirsync(dir) folder already exists throws eexist"><div><button type="button" class="cp" title="Click to copy"><code>fs.mkdirSync(dir)</code></button></div><div class="rs"><span class="res">→ throws EEXIST</span><span class="nt">folder already exists</span></div></li></ul></article><article class="cs-card" id="fsa"><header class="cs-head"><span class="n">12</span><h3>fs: async</h3><span class="ct">12</span></header><ul class="cs-rows"><li data-q="const fs = require(&quot;node:fs/promises&quot;) promise version of fs "><div><button type="button" class="cp" title="Click to copy"><code>const fs = require(&quot;node:fs/promises&quot;)</code></button></div><div class="rs"><span class="nt">promise version of fs</span></div></li><li data-q="const text = await fs.readfile(&quot;a.txt&quot;, &quot;utf8&quot;)  "><div><button type="button" class="cp" title="Click to copy"><code>const text = await fs.readFile(&quot;a.txt&quot;, &quot;utf8&quot;)</code></button></div><div class="rs"></div></li><li data-q="await fs.writefile(&quot;a.txt&quot;, &quot;hello&quot;)  "><div><button type="button" class="cp" title="Click to copy"><code>await fs.writeFile(&quot;a.txt&quot;, &quot;hello&quot;)</code></button></div><div class="rs"></div></li><li data-q="await fs.appendfile(&quot;log.txt&quot;, line + &quot;\n&quot;)  "><div><button type="button" class="cp" title="Click to copy"><code>await fs.appendFile(&quot;log.txt&quot;, line + &quot;\n&quot;)</code></button></div><div class="rs"></div></li><li data-q="const names = await fs.readdir(&quot;./data&quot;)  "><div><button type="button" class="cp" title="Click to copy"><code>const names = await fs.readdir(&quot;./data&quot;)</code></button></div><div class="rs"></div></li><li data-q="await fs.mkdir(&quot;out/sub&quot;, { recursive: true })  "><div><button type="button" class="cp" title="Click to copy"><code>await fs.mkdir(&quot;out/sub&quot;, { recursive: true })</code></button></div><div class="rs"></div></li><li data-q="await fs.rm(&quot;out&quot;, { recursive: true, force: true })  "><div><button type="button" class="cp" title="Click to copy"><code>await fs.rm(&quot;out&quot;, { recursive: true, force: true })</code></button></div><div class="rs"></div></li><li data-q="await fs.access(&quot;a.txt&quot;) throws if it does not exist "><div><button type="button" class="cp" title="Click to copy"><code>await fs.access(&quot;a.txt&quot;)</code></button></div><div class="rs"><span class="nt">throws if it does not exist</span></div></li><li data-q="const data = json.parse(await fs.readfile(&quot;db.json&quot;, &quot;utf8&quot;)) load json "><div><button type="button" class="cp" title="Click to copy"><code>const data = JSON.parse(await fs.readFile(&quot;db.json&quot;, &quot;utf8&quot;))</code></button></div><div class="rs"><span class="nt">load JSON</span></div></li><li data-q="await fs.writefile(&quot;db.json&quot;, json.stringify(data, null, 2)) save json "><div><button type="button" class="cp" title="Click to copy"><code>await fs.writeFile(&quot;db.json&quot;, JSON.stringify(data, null, 2))</code></button></div><div class="rs"><span class="nt">save JSON</span></div></li><li data-q="fs.createreadstream(&quot;big.txt&quot;).pipe(res) stream a large file to the client "><div><button type="button" class="cp" title="Click to copy"><code>fs.createReadStream(&quot;big.txt&quot;).pipe(res)</code></button></div><div class="rs"><span class="nt">stream a large file to the client</span></div></li><li data-q="fs.watch(&quot;./src&quot;, (event, name) =&gt; { }) react to file changes "><div><button type="button" class="cp" title="Click to copy"><code>fs.watch(&quot;./src&quot;, (event, name) =&gt; { })</code></button></div><div class="rs"><span class="nt">react to file changes</span></div></li></ul></article><article class="cs-card" id="events"><header class="cs-head"><span class="n">13</span><h3>events</h3><span class="ct">11</span></header><pre class="cs-setup" aria-label="Setup">const EventEmitter = require(&quot;node:events&quot;)
+const bus = new EventEmitter()
+const log = []
+bus.on(&quot;order&quot;, (id) =&gt; log.push(&quot;got &quot; + id))</pre><ul class="cs-rows"><li data-q="(bus.emit(&quot;order&quot;, 7), log) run every listener, with arguments [ &quot;got 7&quot; ]"><div><button type="button" class="cp" title="Click to copy"><code>(bus.emit(&quot;order&quot;, 7), log)</code></button></div><div class="rs"><span class="res">→ [ &quot;got 7&quot; ]</span><span class="nt">run every listener, with arguments</span></div></li><li data-q="bus.emit(&quot;order&quot;, 1) true if someone was listening true"><div><button type="button" class="cp" title="Click to copy"><code>bus.emit(&quot;order&quot;, 1)</code></button></div><div class="rs"><span class="res">→ true</span><span class="nt">true if someone was listening</span></div></li><li data-q="bus.emit(&quot;nobody&quot;) false if no listener false"><div><button type="button" class="cp" title="Click to copy"><code>bus.emit(&quot;nobody&quot;)</code></button></div><div class="rs"><span class="res">→ false</span><span class="nt">false if no listener</span></div></li><li data-q="bus.listenercount(&quot;order&quot;)  1"><div><button type="button" class="cp" title="Click to copy"><code>bus.listenerCount(&quot;order&quot;)</code></button></div><div class="rs"><span class="res">→ 1</span></div></li><li data-q="bus.eventnames()  [ &quot;order&quot; ]"><div><button type="button" class="cp" title="Click to copy"><code>bus.eventNames()</code></button></div><div class="rs"><span class="res">→ [ &quot;order&quot; ]</span></div></li><li data-q="(bus.once(&quot;pay&quot;, () =&gt; log.push(&quot;paid&quot;)), bus.emit(&quot;pay&quot;), bus.emit(&quot;pay&quot;), log) once runs a single time [ &quot;paid&quot; ]"><div><button type="button" class="cp" title="Click to copy"><code>(bus.once(&quot;pay&quot;, () =&gt; log.push(&quot;paid&quot;)), bus.emit(&quot;pay&quot;), bus.emit(&quot;pay&quot;), log)</code></button></div><div class="rs"><span class="res">→ [ &quot;paid&quot; ]</span><span class="nt">once runs a single time</span></div></li><li data-q="bus.emit(&quot;error&quot;, new error(&quot;boom&quot;)) an error event with no listener throws throws error"><div><button type="button" class="cp" title="Click to copy"><code>bus.emit(&quot;error&quot;, new Error(&quot;boom&quot;))</code></button></div><div class="rs"><span class="res">→ throws Error</span><span class="nt">an error event with no listener throws</span></div></li><li data-q="bus.on(&quot;order&quot;, handler)   bus.off(&quot;order&quot;, handler) add and remove "><div><button type="button" class="cp" title="Click to copy"><code>bus.on(&quot;order&quot;, handler)   bus.off(&quot;order&quot;, handler)</code></button></div><div class="rs"><span class="nt">add and remove</span></div></li><li data-q="bus.removealllisteners(&quot;order&quot;)  "><div><button type="button" class="cp" title="Click to copy"><code>bus.removeAllListeners(&quot;order&quot;)</code></button></div><div class="rs"></div></li><li data-q="class shop extends eventemitter { } give your own class events "><div><button type="button" class="cp" title="Click to copy"><code>class Shop extends EventEmitter { }</code></button></div><div class="rs"><span class="nt">give your own class events</span></div></li><li data-q="bus.on(&quot;error&quot;, (err) =&gt; console.error(err)) always listen for error "><div><button type="button" class="cp" title="Click to copy"><code>bus.on(&quot;error&quot;, (err) =&gt; console.error(err))</code></button></div><div class="rs"><span class="nt">always listen for error</span></div></li></ul></article><article class="cs-card" id="os"><header class="cs-head"><span class="n">14</span><h3>os, util, crypto, Buffer</h3><span class="ct">17</span></header><pre class="cs-setup" aria-label="Setup">const os = require(&quot;node:os&quot;)
+const util = require(&quot;node:util&quot;)
+const crypto = require(&quot;node:crypto&quot;)</pre><ul class="cs-rows"><li data-q="os.eol line ending &quot;\n&quot;"><div><button type="button" class="cp" title="Click to copy"><code>os.EOL</code></button></div><div class="rs"><span class="res">→ &quot;\n&quot;</span><span class="nt">line ending</span></div></li><li data-q="typeof os.cpus().length number of cores &quot;number&quot;"><div><button type="button" class="cp" title="Click to copy"><code>typeof os.cpus().length</code></button></div><div class="rs"><span class="res">→ &quot;number&quot;</span><span class="nt">number of cores</span></div></li><li data-q="typeof os.totalmem() bytes &quot;number&quot;"><div><button type="button" class="cp" title="Click to copy"><code>typeof os.totalmem()</code></button></div><div class="rs"><span class="res">→ &quot;number&quot;</span><span class="nt">bytes</span></div></li><li data-q="os.platform()   os.homedir()   os.hostname() machine details "><div><button type="button" class="cp" title="Click to copy"><code>os.platform()   os.homedir()   os.hostname()</code></button></div><div class="rs"><span class="nt">machine details</span></div></li><li data-q="util.format(&quot;%s is %d years&quot;, &quot;rafi&quot;, 24)  &quot;rafi is 24 years&quot;"><div><button type="button" class="cp" title="Click to copy"><code>util.format(&quot;%s is %d years&quot;, &quot;Rafi&quot;, 24)</code></button></div><div class="rs"><span class="res">→ &quot;Rafi is 24 years&quot;</span></div></li><li data-q="util.promisify((a, cb) =&gt; cb(null, a * 2))(21) turn a callback api into a promise promise { 42 }"><div><button type="button" class="cp" title="Click to copy"><code>util.promisify((a, cb) =&gt; cb(null, a * 2))(21)</code></button></div><div class="rs"><span class="res">→ Promise { 42 }</span><span class="nt">turn a callback API into a promise</span></div></li><li data-q="util.types.ispromise(promise.resolve())  true"><div><button type="button" class="cp" title="Click to copy"><code>util.types.isPromise(Promise.resolve())</code></button></div><div class="rs"><span class="res">→ true</span></div></li><li data-q="crypto.randomuuid().length random id, 36 characters 36"><div><button type="button" class="cp" title="Click to copy"><code>crypto.randomUUID().length</code></button></div><div class="rs"><span class="res">→ 36</span><span class="nt">random id, 36 characters</span></div></li><li data-q="crypto.randombytes(4).tostring(&quot;hex&quot;).length random token 8"><div><button type="button" class="cp" title="Click to copy"><code>crypto.randomBytes(4).toString(&quot;hex&quot;).length</code></button></div><div class="rs"><span class="res">→ 8</span><span class="nt">random token</span></div></li><li data-q="crypto.createhash(&quot;sha256&quot;).update(&quot;hi&quot;).digest(&quot;hex&quot;) hash, same input gives the same output &quot;8f434346648f6b96df89dda901c5176b10a6d83961dd3c1ac88b59b2dc327aa4&quot;"><div><button type="button" class="cp" title="Click to copy"><code>crypto.createHash(&quot;sha256&quot;).update(&quot;hi&quot;).digest(&quot;hex&quot;)</code></button></div><div class="rs"><span class="res">→ &quot;8f434346648f6b96df89dda901c5176b10a6d83961dd3c1ac88b59b2dc327aa4&quot;</span><span class="nt">hash, same input gives the same output</span></div></li><li data-q="buffer.from(&quot;hi&quot;) text to bytes &lt;buffer 68 69&gt;"><div><button type="button" class="cp" title="Click to copy"><code>Buffer.from(&quot;hi&quot;)</code></button></div><div class="rs"><span class="res">→ &lt;Buffer 68 69&gt;</span><span class="nt">text to bytes</span></div></li><li data-q="buffer.from(&quot;hi&quot;).tostring(&quot;hex&quot;)  &quot;6869&quot;"><div><button type="button" class="cp" title="Click to copy"><code>Buffer.from(&quot;hi&quot;).toString(&quot;hex&quot;)</code></button></div><div class="rs"><span class="res">→ &quot;6869&quot;</span></div></li><li data-q="buffer.from(&quot;hi&quot;).tostring(&quot;base64&quot;)  &quot;agk=&quot;"><div><button type="button" class="cp" title="Click to copy"><code>Buffer.from(&quot;hi&quot;).toString(&quot;base64&quot;)</code></button></div><div class="rs"><span class="res">→ &quot;aGk=&quot;</span></div></li><li data-q="buffer.from(&quot;agk=&quot;, &quot;base64&quot;).tostring()  &quot;hi&quot;"><div><button type="button" class="cp" title="Click to copy"><code>Buffer.from(&quot;aGk=&quot;, &quot;base64&quot;).toString()</code></button></div><div class="rs"><span class="res">→ &quot;hi&quot;</span></div></li><li data-q="buffer.bytelength(&quot;চা&quot;) bengali letters take 3 bytes each 6"><div><button type="button" class="cp" title="Click to copy"><code>Buffer.byteLength(&quot;চা&quot;)</code></button></div><div class="rs"><span class="res">→ 6</span><span class="nt">Bengali letters take 3 bytes each</span></div></li><li data-q="buffer.alloc(3)  &lt;buffer 00 00 00&gt;"><div><button type="button" class="cp" title="Click to copy"><code>Buffer.alloc(3)</code></button></div><div class="rs"><span class="res">→ &lt;Buffer 00 00 00&gt;</span></div></li><li data-q="buffer.concat([buffer.from(&quot;a&quot;), buffer.from(&quot;b&quot;)]).tostring()  &quot;ab&quot;"><div><button type="button" class="cp" title="Click to copy"><code>Buffer.concat([Buffer.from(&quot;a&quot;), Buffer.from(&quot;b&quot;)]).toString()</code></button></div><div class="rs"><span class="res">→ &quot;ab&quot;</span></div></li></ul></article><article class="cs-card" id="env"><header class="cs-head"><span class="n">15</span><h3>Environment and arguments</h3><span class="ct">14</span></header><ul class="cs-rows"><li data-q="process.env.port ?? 3000 default when not set 3000"><div><button type="button" class="cp" title="Click to copy"><code>process.env.PORT ?? 3000</code></button></div><div class="rs"><span class="res">→ 3000</span><span class="nt">default when not set</span></div></li><li data-q="number(process.env.port) || 3000 env values are strings, convert them 3000"><div><button type="button" class="cp" title="Click to copy"><code>Number(process.env.PORT) || 3000</code></button></div><div class="rs"><span class="res">→ 3000</span><span class="nt">env values are strings, convert them</span></div></li><li data-q="(process.env.test_port = 8080, typeof process.env.test_port) assigning a number still stores a string &quot;string&quot;"><div><button type="button" class="cp" title="Click to copy"><code>(process.env.TEST_PORT = 8080, typeof process.env.TEST_PORT)</code></button></div><div class="rs"><span class="res">→ &quot;string&quot;</span><span class="nt">assigning a number still stores a string</span></div></li><li data-q="process.env.node_env === &quot;production&quot; true on a real server false"><div><button type="button" class="cp" title="Click to copy"><code>process.env.NODE_ENV === &quot;production&quot;</code></button></div><div class="rs"><span class="res">→ false</span><span class="nt">true on a real server</span></div></li><li data-q="port=3000 a line in .env, no spaces and no quotes needed "><div><button type="button" class="cp" title="Click to copy"><code>PORT=3000</code></button></div><div class="rs"><span class="nt">a line in .env, no spaces and no quotes needed</span></div></li><li data-q="node --env-file=.env app.js built in, no package needed "><div><button type="button" class="cp" title="Click to copy"><code>node --env-file=.env app.js</code></button></div><div class="rs"><span class="nt">built in, no package needed</span></div></li><li data-q="require(&quot;dotenv&quot;).config() older way, after npm i dotenv "><div><button type="button" class="cp" title="Click to copy"><code>require(&quot;dotenv&quot;).config()</code></button></div><div class="rs"><span class="nt">older way, after npm i dotenv</span></div></li><li data-q=".env put in .gitignore, never commit secrets "><div><button type="button" class="cp" title="Click to copy"><code>.env</code></button></div><div class="rs"><span class="nt">put in .gitignore, never commit secrets</span></div></li><li data-q=".env.example commit this one, with fake values "><div><button type="button" class="cp" title="Click to copy"><code>.env.example</code></button></div><div class="rs"><span class="nt">commit this one, with fake values</span></div></li><li data-q="const port = process.env.port || 3000 the standard pattern "><div><button type="button" class="cp" title="Click to copy"><code>const PORT = process.env.PORT || 3000</code></button></div><div class="rs"><span class="nt">the standard pattern</span></div></li><li data-q="const [name = &quot;friend&quot;] = process.argv.slice(2) first command-line argument "><div><button type="button" class="cp" title="Click to copy"><code>const [name = &quot;friend&quot;] = process.argv.slice(2)</code></button></div><div class="rs"><span class="nt">first command-line argument</span></div></li><li data-q="node app.js rafi then name is rafi "><div><button type="button" class="cp" title="Click to copy"><code>node app.js Rafi</code></button></div><div class="rs"><span class="nt">then name is Rafi</span></div></li><li data-q="node_env=production node app.js set a variable for one run, mac/linux "><div><button type="button" class="cp" title="Click to copy"><code>NODE_ENV=production node app.js</code></button></div><div class="rs"><span class="nt">set a variable for one run, Mac/Linux</span></div></li><li data-q="$env:port=4000; node app.js same in windows powershell "><div><button type="button" class="cp" title="Click to copy"><code>$env:PORT=4000; node app.js</code></button></div><div class="rs"><span class="nt">same in Windows PowerShell</span></div></li></ul></article></div></section><section class="grp" id="grp-watch"><div class="grp-h"><h2>Watch out</h2><p>Mistakes and error messages you will meet in the first week.</p></div><div class="cs-grid"><article class="cs-card" id="gotch"><header class="cs-head"><span class="n">16</span><h3>Gotchas and error messages</h3><span class="ct">18</span></header><pre class="cs-setup" aria-label="Setup">const fs = require(&quot;node:fs&quot;)
+const path = require(&quot;node:path&quot;)
+const os = require(&quot;node:os&quot;)
+const dir = fs.mkdtempSync(path.join(os.tmpdir(), &quot;cs-&quot;))
+const file = path.join(dir, &quot;note.txt&quot;)
+fs.writeFileSync(file, &quot;hello\nworld&quot;)</pre><ul class="cs-rows"><li data-q="(() =&gt; { let e = exports; e = { a: 1 }; return module.exports })() assigning to exports does nothing, use module.exports {}"><div><button type="button" class="cp" title="Click to copy"><code>(() =&gt; { let e = exports; e = { a: 1 }; return module.exports })()</code></button></div><div class="rs"><span class="res">→ {}</span><span class="nt">assigning to exports does nothing, use module.exports</span></div></li><li data-q="fs.readfilesync(file) no encoding gives a buffer, not text &lt;buffer 68 65 6c 6c 6f 0a 77 6f 72 6c 64&gt;"><div><button type="button" class="cp" title="Click to copy"><code>fs.readFileSync(file)</code></button></div><div class="rs"><span class="res">→ &lt;Buffer 68 65 6c 6c 6f 0a 77 6f 72 6c 64&gt;</span><span class="nt">no encoding gives a Buffer, not text</span></div></li><li data-q="typeof (process.env.test_n = 5, process.env.test_n) env values are always strings &quot;string&quot;"><div><button type="button" class="cp" title="Click to copy"><code>typeof (process.env.TEST_N = 5, process.env.TEST_N)</code></button></div><div class="rs"><span class="res">→ &quot;string&quot;</span><span class="nt">env values are always strings</span></div></li><li data-q="process.env.test_n + 1 so + joins text &quot;51&quot;"><div><button type="button" class="cp" title="Click to copy"><code>process.env.TEST_N + 1</code></button></div><div class="rs"><span class="res">→ &quot;51&quot;</span><span class="nt">so + joins text</span></div></li><li data-q="number(process.env.test_n) + 1 convert first 6"><div><button type="button" class="cp" title="Click to copy"><code>Number(process.env.TEST_N) + 1</code></button></div><div class="rs"><span class="res">→ 6</span><span class="nt">convert first</span></div></li><li data-q="path.join(&quot;a&quot;, &quot;..&quot;, &quot;..&quot;, &quot;b&quot;) can climb above where you started &quot;../b&quot;"><div><button type="button" class="cp" title="Click to copy"><code>path.join(&quot;a&quot;, &quot;..&quot;, &quot;..&quot;, &quot;b&quot;)</code></button></div><div class="rs"><span class="res">→ &quot;../b&quot;</span><span class="nt">can climb above where you started</span></div></li><li data-q="await promise.resolve(1) top-level await needs an es module throws syntaxerror"><div><button type="button" class="cp" title="Click to copy"><code>await Promise.resolve(1)</code></button></div><div class="rs"><span class="res">→ throws SyntaxError</span><span class="nt">top-level await needs an ES module</span></div></li><li data-q="require(&quot;not-installed-pkg&quot;) cannot find module, run npm install throws module_not_found"><div><button type="button" class="cp" title="Click to copy"><code>require(&quot;not-installed-pkg&quot;)</code></button></div><div class="rs"><span class="res">→ throws MODULE_NOT_FOUND</span><span class="nt">Cannot find module, run npm install</span></div></li><li data-q="fs.readfilesync(dir + &quot;/nope&quot;) enoent: no such file or directory throws enoent"><div><button type="button" class="cp" title="Click to copy"><code>fs.readFileSync(dir + &quot;/nope&quot;)</code></button></div><div class="rs"><span class="res">→ throws ENOENT</span><span class="nt">ENOENT: no such file or directory</span></div></li><li data-q="referenceerror: require is not defined in es module scope you are in esm, use import "><div><button type="button" class="cp" title="Click to copy"><code>ReferenceError: require is not defined in ES module scope</code></button></div><div class="rs"><span class="nt">you are in ESM, use import</span></div></li><li data-q="referenceerror: __dirname is not defined in es module scope use import.meta.dirname "><div><button type="button" class="cp" title="Click to copy"><code>ReferenceError: __dirname is not defined in ES module scope</code></button></div><div class="rs"><span class="nt">use import.meta.dirname</span></div></li><li data-q="error: listen eaddrinuse :::3000 port taken, stop the old server or change port "><div><button type="button" class="cp" title="Click to copy"><code>Error: listen EADDRINUSE :::3000</code></button></div><div class="rs"><span class="nt">port taken, stop the old server or change PORT</span></div></li><li data-q="error: cannot find module &#x27;express&#x27; run npm install express "><div><button type="button" class="cp" title="Click to copy"><code>Error: Cannot find module &#x27;express&#x27;</code></button></div><div class="rs"><span class="nt">run npm install express</span></div></li><li data-q="npm error enoent could not read package.json you are in the wrong folder, or run npm init -y "><div><button type="button" class="cp" title="Click to copy"><code>npm error enoent Could not read package.json</code></button></div><div class="rs"><span class="nt">you are in the wrong folder, or run npm init -y</span></div></li><li data-q="syntaxerror: cannot use import statement outside a module add &quot;type&quot;: &quot;module&quot; "><div><button type="button" class="cp" title="Click to copy"><code>SyntaxError: Cannot use import statement outside a module</code></button></div><div class="rs"><span class="nt">add &quot;type&quot;: &quot;module&quot;</span></div></li><li data-q="res.end() never called the browser spins forever "><div><button type="button" class="cp" title="Click to copy"><code>res.end() never called</code></button></div><div class="rs"><span class="nt">the browser spins forever</span></div></li><li data-q="res.setheader after res.end err_http_headers_sent "><div><button type="button" class="cp" title="Click to copy"><code>res.setHeader after res.end</code></button></div><div class="rs"><span class="nt">ERR_HTTP_HEADERS_SENT</span></div></li><li data-q="changed code, nothing happened restart node, or use node --watch "><div><button type="button" class="cp" title="Click to copy"><code>changed code, nothing happened</code></button></div><div class="rs"><span class="nt">restart node, or use node --watch</span></div></li></ul></article></div></section>
+  <p class="empty" id="empty" hidden>Nothing matches that. Try a shorter word.</p>
+</main>
+
+<footer>
+  <div class="wrap foot2">
+    <span>Click any code to copy it. Results were produced by running each expression in Node.js v22.23.5.</span>
+    <span>Avenquor Technologies · AERP Internship Program 2026</span>
+  </div>
+</footer>
+
+<script type="module" src="https://cdn.jsdelivr.net/npm/@ui-sdk/web@0.1.0-beta.17/browser/web.js"></script>
+<script>
+(function () {
+  var q = document.getElementById("q");
+  var cards = Array.prototype.slice.call(document.querySelectorAll(".cs-card"));
+  var groups = Array.prototype.slice.call(document.querySelectorAll(".grp"));
+  var count = document.getElementById("count");
+  var empty = document.getElementById("empty");
+  var total = document.querySelectorAll(".cs-rows li").length;
+
+  function apply() {
+    var v = q.value.trim().toLowerCase();
+    var shown = 0;
+    cards.forEach(function (c) {
+      var rows = c.querySelectorAll(".cs-rows li"), n = 0;
+      rows.forEach(function (li) {
+        var hit = !v || li.getAttribute("data-q").indexOf(v) !== -1;
+        li.hidden = !hit;
+        if (hit) n++;
+      });
+      c.hidden = n === 0;
+      shown += n;
+    });
+    groups.forEach(function (g) { g.hidden = !g.querySelector(".cs-card:not([hidden])"); });
+    count.textContent = v ? "Showing " + shown + " of " + total + " entries" : total + " entries";
+    empty.hidden = shown > 0;
+  }
+  q.addEventListener("input", apply);
+
+  document.addEventListener("click", function (ev) {
+    var b = ev.target.closest && ev.target.closest(".cp");
+    if (!b) return;
+    var text = b.querySelector("code").textContent;
+    function done() { b.classList.add("copied"); setTimeout(function () { b.classList.remove("copied"); }, 1100); }
+    function fallback() {
+      try { var r = document.createRange(); r.selectNodeContents(b.querySelector("code")); var s = window.getSelection(); s.removeAllRanges(); s.addRange(r); } catch (err) {}
+    }
+    try { navigator.clipboard.writeText(text).then(done, fallback); } catch (err) { fallback(); }
+  });
+  apply();
+})();
+</script>
+</body>
+</html>
